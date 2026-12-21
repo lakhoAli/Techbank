@@ -1,0 +1,19 @@
+services:
+  job-portal:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - HOST=0.0.0.0
+    env_file:
+      - .env
+    volumes:
+      # Persist tracker DB, audit log and uploaded resumes.
+      - portal-data:/app/data
+      # Mount your resume so the built-in profile can parse it.
+      # Remove this line if you do not keep the resume next to the compose file.
+      - ./inayatalilakho.pdf:/app/inayatalilakho.pdf:ro
+    restart: unless-stopped
+
+volumes:
+  portal-data:

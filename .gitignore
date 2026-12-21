@@ -1,0 +1,11 @@
+.venv/
+node_modules/
+dist/
+.angular/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+*.sqlite3
+evidence/

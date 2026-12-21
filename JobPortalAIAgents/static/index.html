@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TechBank Global — AI Recruitment Marketplace & Talent Acquisition Platform</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">TB</span>
+        <div>
+          <div class="brand-name">TechBank Global</div>
+          <div class="brand-sub">Recruit Faster. Hire Smarter.</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="role-switch" id="role-switch">
+          <button class="btn small active" data-role="candidate">👤 Candidate Portal</button>
+          <button class="btn small" data-role="recruiter">🧑‍💼 Recruiter Dashboard</button>
+        </div>
+        <div id="user-chip" class="user-chip hidden"></div>
+        <button class="btn small primary" id="signin-btn">Sign In</button>
+        <div class="mode-badge" id="mode-badge" title=""></div>
+        <button class="btn small" id="theme-toggle" title="Light / dark theme">🌙</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+
+  <main>
+    <!-- ==================== CANDIDATE PORTAL ==================== -->
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="card welcome-card">
+        <h1 id="welcome-title">Welcome to TechBank Global</h1>
+
+<p class="muted" id="welcome-sub">
+TechBank Global is an AI-powered Recruitment Marketplace and Talent Acquisition Platform that unifies Applicant Tracking, Recruitment CRM, Candidate Engagement, Resume Intelligence, AI Job Matching, and Hiring Pipeline Automation into a single intelligent platform for candidates, recruiters, and employers.
+</p>
+
+<div class="hero-highlights">
+    <span>✅ AI Job Matching</span>
+    <span>✅ Resume Intelligence</span>
+    <span>✅ Career Growth Tools</span>
+    <span>✅ Recruitment Marketplace</span>
+</div>
+        <button class="btn primary big" id="find-jobs-btn">🔍 Find Matching Jobs</button>
+        <p class="muted small">Search thousands of jobs, discover AI-matched opportunities, improve your resume, prepare for interviews, and track every application from one platform.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <h2>📄 Your Resume</h2>
+              <button class="btn small" data-goto="resume">Manage</button>
+            </div>
+            <div id="resume-status-box">Loading…</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>🎯 Jobs You Want</h2>
+              <button class="btn small" data-goto="resume">Edit</button>
+            </div>
+            <div id="preferences-box">Loading…</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>⭐ Recommended For You</h2>
+              <button class="btn small" data-goto="jobs">See all jobs</button>
+            </div>
+            <div id="recommended-box">Loading…</div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <h2>📊 Your Applications</h2>
+            <div id="stats-container" class="stats-grid">Loading…</div>
+            <div class="card-head" style="margin-top:12px">
+              <h4>Weekly activity</h4>
+            </div>
+            <div id="funnel-container" class="funnel-bars"></div>
+            <button class="btn" data-goto="tracker" style="margin-top:12px">Open My Tracker</button>
+          </div>
+
+          <div class="card">
+            <h2>🔔 Needs Your Attention</h2>
+            <div id="attention-box">Loading…</div>
+          </div>
+        </div>
+      </div>
+     <div class="card">
+    <h2>About TechBank Global</h2>
+
+    <p>
+        TechBank Global is an AI-powered Recruitment Marketplace and Talent Acquisition Platform designed to connect talent with opportunity through intelligent hiring workflows.
+    </p>
+
+    <div class="hero-highlights">
+        <span>✅ ATS</span>
+        <span>✅ Recruitment CRM</span>
+        <span>✅ AI Matching</span>
+        <span>✅ Resume Intelligence</span>
+        <span>✅ Pipeline Automation</span>
+        <span>✅ Candidate Portal</span>
+    </div>
+
+    <ul style="margin-top:16px">
+        <li>Applicant Tracking System (ATS)</li>
+        <li>Recruitment CRM</li>
+        <li>Candidate Engagement Platform</li>
+        <li>Resume Intelligence</li>
+        <li>AI Candidate Matching</li>
+        <li>Hiring Pipeline Automation</li>
+    </ul>
+
+    <p>
+        From candidate application to final hiring decision, everything happens within a single intelligent workflow.
+    </p>
+</div>
+    </section>
+
+    <!-- RESUME -->
+    <section id="tab-resume" class="tab-panel">
+      <div class="card">
+        <h2>Upload Your Resume</h2>
+        <p class="muted">
+          Upload a <strong>PDF, Word or text</strong> file. We read it and personalize everything for you —
+          job matching, resume improvements, cover letters and interview practice.
+          We never invent skills or experience you don't have.
+        </p>
+        <div class="upload-row">
+          <input type="file" id="resume-file" accept=".pdf,.docx,.txt" />
+          <button class="btn primary" id="upload-resume-btn">Upload & Analyze</button>
+          <button class="btn" id="reset-resume-btn" title="Go back to the built-in resume">Use Default Resume</button>
+        </div>
+        <div id="resume-analysis"></div>
+      </div>
+
+      <div class="card">
+        <h2>Your Profile</h2>
+        <p class="muted small">This is what we know about you. It powers every recommendation.</p>
+        <div id="profile-container" class="profile-container">Loading…</div>
+      </div>
+
+      <div class="card">
+        <h2>What Jobs Are You Looking For?</h2>
+        <p class="muted small">One per line. These power your job search and match scores.</p>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="settings-roles">Job titles I want</label>
+            <textarea id="settings-roles" rows="6" placeholder="Principal Engineer&#10;Solution Architect"></textarea>
+          </div>
+          <div class="field">
+            <label for="settings-must">Skills I must use</label>
+            <textarea id="settings-must" rows="6" placeholder="Java&#10;Spring Boot"></textarea>
+          </div>
+          <div class="field">
+            <label for="settings-nice">Skills I'd like to use</label>
+            <textarea id="settings-nice" rows="6" placeholder="Docker&#10;Kubernetes"></textarea>
+          </div>
+        </div>
+        <div class="settings-actions">
+          <button class="btn primary" id="settings-save">Save My Preferences</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- JOBS -->
+    <section id="tab-jobs" class="tab-panel">
+      <div class="card" id="portal-vacancies-card">
+        <div class="card-head">
+          <h2>🏢 Open Positions at TechBank Global</h2>
+          <input id="portal-search" type="text" placeholder="Search positions…" />
+        </div>
+        <div id="portal-vacancies">Loading…</div>
+      </div>
+
+      <div class="card" id="my-applications-card">
+        <h2>📋 My TechBank Applications</h2>
+        <div id="my-applications">Sign in to see the status of your TechBank Global applications.</div>
+      </div>
+
+      <div class="card">
+        <h2>Find Jobs Everywhere</h2>
+        <form id="search-form" class="search-form">
+          <div class="field grow">
+            <label for="keywords">What job are you looking for?</label>
+            <input id="keywords" type="text" placeholder="e.g. Java Spring Boot Microservices" value="Java Spring Boot Microservices" />
+          </div>
+          <div class="field">
+            <label for="country">Country</label>
+            <select id="country"><option value="any">Anywhere</option></select>
+          </div>
+          <div class="field">
+            <label>Work type</label>
+            <div class="work-types">
+              <label class="checkbox"><input type="checkbox" name="worktype" value="remote" checked /> Remote</label>
+              <label class="checkbox"><input type="checkbox" name="worktype" value="hybrid" checked /> Hybrid</label>
+              <label class="checkbox"><input type="checkbox" name="worktype" value="onsite" checked /> Onsite</label>
+            </div>
+          </div>
+          <button type="submit" class="btn primary big" id="search-btn">🔍 Search Jobs</button>
+        </form>
+
+        <details class="advanced">
+          <summary>More options (optional)</summary>
+          <div class="advanced-inner">
+            <div class="field">
+              <label for="location">City or area</label>
+              <input id="location" type="text" placeholder="e.g. Karachi, Berlin" />
+            </div>
+            <div class="field">
+              <label for="posted-within">Posted within</label>
+              <select id="posted-within">
+                <option value="0" selected>Any time</option>
+                <option value="7">Last 7 days</option>
+                <option value="14">Last 14 days</option>
+                <option value="30">Last 30 days</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exclude">Hide jobs mentioning</label>
+              <input id="exclude" type="text" placeholder="e.g. rails php wordpress" />
+            </div>
+            <div class="field">
+              <label for="limit">Max results</label>
+              <select id="limit">
+                <option value="20">20</option>
+                <option value="40" selected>40</option>
+                <option value="60">60</option>
+                <option value="100">100</option>
+              </select>
+            </div>
+            <div class="field sources-field">
+              <label>Where to search</label>
+              <div id="sources" class="sources"></div>
+            </div>
+            <label class="checkbox">
+              <input type="checkbox" id="fan-out" checked />
+              Also search each of my target job titles
+            </label>
+          </div>
+        </details>
+
+        <div class="search-meta">
+          <label for="top-filter">Show</label>
+          <select id="top-filter">
+            <option value="10" selected>Top 10</option>
+            <option value="0">All results</option>
+          </select>
+          <input id="client-filter" type="text" placeholder="Type to filter results…" />
+          <span id="search-summary" class="muted"></span>
+        </div>
+
+        <div class="saved-searches">
+          <div class="field grow">
+            <label for="saved-name">Save this search as</label>
+            <input id="saved-name" type="text" placeholder="e.g. Remote Java jobs in UAE" />
+          </div>
+          <button class="btn" id="save-search-btn">Save Search</button>
+          <div id="saved-list" class="saved-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div id="results-container"><div class="empty">Click <strong>Search Jobs</strong> to find jobs matched to your resume.</div></div>
+      </div>
+    </section>
+
+    <!-- INSIGHTS -->
+    <section id="tab-insights" class="tab-panel">
+      <div class="card">
+        <h2>Job Insights</h2>
+        <p class="muted small">Pick any job, then get everything you need to apply — in one click.</p>
+        <div class="analysis-picker">
+          <label for="job-select">Choose a job</label>
+          <select id="job-select"><option value="">Search for jobs first</option></select>
+        </div>
+        <div id="job-header" class="job-header hidden"></div>
+        <div class="insight-actions" id="analysis-actions">
+          <button class="btn primary big" data-action="pack">✨ Get Everything (One Click)</button>
+          <button class="btn" data-action="match">Check My Match</button>
+          <button class="btn" data-action="resume">Improve My Resume</button>
+          <div class="action-group">
+            <button class="btn" data-action="cover">Write Cover Letter</button>
+            <select id="cover-tone" title="Letter style">
+              <option value="formal">formal</option>
+              <option value="enthusiastic">enthusiastic</option>
+              <option value="concise">short</option>
+            </select>
+          </div>
+          <button class="btn" data-action="interview">Practice Interview</button>
+          <button class="btn success" data-action="track">Save to My Applications</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>💬 Practice or Ask</h2>
+          <select id="chat-mode">
+            <option value="interviewer">Mock Interviewer</option>
+            <option value="jd_assistant">Ask About This Job</option>
+          </select>
+        </div>
+        <div id="chat-log" class="chat-log"><div class="chat-empty">Practice answering interview questions, or ask anything about the job description.</div></div>
+        <div class="chat-input-row">
+          <input id="chat-input" type="text" placeholder="Type your answer or question…" />
+          <button class="btn primary" id="chat-send">Send</button>
+        </div>
+      </div>
+
+      <div id="analysis-results"></div>
+    </section>
+
+    <!-- TRACKER -->
+    <section id="tab-tracker" class="tab-panel">
+      <div class="card">
+        <div class="tracker-head">
+          <h2>My Applications</h2>
+          <div class="tracker-head-actions">
+            <div class="view-toggle">
+              <button class="btn small active" id="view-table">List</button>
+              <button class="btn small" id="view-kanban">Board</button>
+            </div>
+            <button class="btn small" id="compare-offers-btn">Compare Offers</button>
+            <button class="btn small" id="backup-btn">Backup</button>
+            <label class="btn small restore-label" for="restore-file">Restore</label>
+            <input type="file" id="restore-file" accept=".json" class="hidden" />
+            <button class="btn small" id="export-btn">Export CSV</button>
+          </div>
+        </div>
+        <p class="muted small">✓ Your changes save automatically. You always apply for jobs yourself — we never do it for you.</p>
+        <div id="tracker-container"><div class="empty">Loading…</div></div>
+        <div id="kanban-container" class="kanban hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== RECRUITER DASHBOARD ==================== -->
+
+    <!-- OVERVIEW -->
+    <section id="tab-r-overview" class="tab-panel">
+      <div class="card welcome-card">
+        <h1>Recruiter Dashboard</h1>
+<p class="muted">
+TechBank Global is an AI-powered Recruitment Marketplace and Talent Acquisition Platform that unifies Applicant Tracking, Recruitment CRM, Candidate Engagement, Resume Intelligence, AI Job Matching, and Hiring Pipeline Automation into a single intelligent platform for candidates, recruiters, and employers.
+</p>
+
+<div class="hero-highlights">
+    <span>✅ AI Candidate Evaluation</span>
+    <span>✅ Recruitment CRM</span>
+    <span>✅ Vacancy Management</span>
+    <span>✅ Hiring Pipeline Automation</span>
+</div>
+      </div>
+      <div class="card">
+        <h2>📊 At a Glance</h2>
+        <div id="r-stats" class="stats-grid">Loading…</div>
+        <h4 style="margin-top:16px">Pipeline by stage</h4>
+        <div id="r-stage-bars" class="funnel-bars"></div>
+      </div>
+      <div class="card">
+        <h2>🕒 Recent Pipeline Activity</h2>
+        <div id="r-recent">Loading…</div>
+      </div>
+    </section>
+
+    <!-- CANDIDATES -->
+    <section id="tab-r-candidates" class="tab-panel">
+      <div class="card">
+        <h2>👥 Candidate Management</h2>
+        <p class="muted small">Add candidates manually or upload their resume — skills are analyzed automatically.</p>
+        <div class="add-form">
+          <input id="cand-name" placeholder="Full name *" />
+          <input id="cand-email" placeholder="Email" />
+          <input id="cand-title" placeholder="Current job title" />
+          <input id="cand-location" placeholder="Location" />
+          <button class="btn primary" id="cand-add-btn">Add Candidate</button>
+        </div>
+        <div class="search-meta">
+          <input id="cand-search" placeholder="Search candidates…" />
+        </div>
+        <div id="candidates-table">Loading…</div>
+      </div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section id="tab-r-clients" class="tab-panel">
+      <div class="card">
+        <h2>🏢 Client Management</h2>
+        <p class="muted small">The companies TechBank Global recruits for.</p>
+        <div class="add-form">
+          <input id="client-name" placeholder="Company name *" />
+          <input id="client-industry" placeholder="Industry" />
+          <input id="client-location" placeholder="Location" />
+          <input id="client-contact" placeholder="Contact person" />
+          <input id="client-email" placeholder="Contact email" />
+          <button class="btn primary" id="client-add-btn">Add Client</button>
+        </div>
+        <div id="clients-table">Loading…</div>
+      </div>
+    </section>
+
+    <!-- VACANCIES -->
+    <section id="tab-r-vacancies" class="tab-panel">
+      <div class="card">
+        <h2>📋 Vacancy Management</h2>
+        <p class="muted small">Open positions for your clients — these appear on the public candidate portal.</p>
+        <div class="add-form">
+          <select id="vac-client"><option value="">Client *</option></select>
+          <input id="vac-title" placeholder="Job title *" />
+          <input id="vac-location" placeholder="Location" />
+          <select id="vac-work-type">
+            <option value="onsite">Onsite</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="remote">Remote</option>
+          </select>
+          <input id="vac-salary" placeholder="Salary range e.g. 80000-120000" />
+          <input id="vac-skills" placeholder="Required skills (comma separated)" />
+          <input id="vac-nice" placeholder="Nice-to-have skills (comma separated)" />
+          <textarea id="vac-desc" rows="3" placeholder="Job description (optional)"></textarea>
+          <button class="btn primary" id="vac-add-btn">Add Vacancy</button>
+        </div>
+        <div id="vacancies-table">Loading…</div>
+      </div>
+    </section>
+
+    <!-- ADMIN (admins only) -->
+    <section id="tab-r-admin" class="tab-panel">
+      <div class="card">
+        <h2>🛡️ User Management</h2>
+        <p class="muted small">Approve recruiter registrations, create staff accounts and manage access. The first registered account becomes the administrator.</p>
+        <div class="add-form">
+          <input id="newuser-name" placeholder="Full name *" />
+          <input id="newuser-email" placeholder="Email *" />
+          <input id="newuser-password" type="password" placeholder="Password (min 8 chars) *" />
+          <select id="newuser-role">
+            <option value="recruiter">Recruiter</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button class="btn primary" id="newuser-add-btn">Create Account</button>
+        </div>
+        <div id="users-table">Loading…</div>
+      </div>
+    </section>
+
+    <!-- PIPELINE -->
+    <section id="tab-r-pipeline" class="tab-panel">
+      <div class="card">
+        <h2>🔁 Recruitment Pipeline</h2>
+        <p class="muted small">Drag candidates between stages. Every entry gets an automatic AI match score.</p>
+        <div class="add-form">
+          <select id="pipe-candidate"><option value="">Candidate *</option></select>
+          <select id="pipe-vacancy"><option value="">Vacancy *</option></select>
+          <button class="btn primary" id="pipe-add-btn">Add to Pipeline</button>
+        </div>
+        <div id="pipeline-board" class="kanban">Loading…</div>
+      </div>
+    </section>
+
+    <!-- ==================== PRICING (both roles) ==================== -->
+    <section id="tab-pricing" class="tab-panel">
+  
+      <div class="pricing-grid">
+        <div class="pricing-card">
+          <div class="plan-badge azure">👤 For Job Seekers</div>
+          <h2>Candidate Premium</h2>
+          <p class="muted small">
+Free account available. Upgrade to Premium for advanced AI features.
+</p>
+          <div class="plan-price">$1<span>/month</span></div>
+          <ul class="plan-features">
+            <li>✅ Resume Analysis</li>
+            <li>✅ AI Job Matching</li>
+            <li>✅ Resume Tailoring</li>
+            <li>✅ Cover Letter Generator</li>
+            <li>✅ Interview Preparation</li>
+            <li>✅ Application Tracker</li>
+          </ul>
+          <button class="btn primary big" data-plan="candidate">Get Started</button>
+          <p class="muted small" style="margin-top:10px">Create a free candidate account — no card required.</p>
+        </div>
+
+        <div class="pricing-card featured">
+          <div class="plan-badge emerald">🏢 For Recruiters</div>
+          <h2>Employer Professional</h2>
+          <div class="plan-price">$10<span>/month</span></div>
+          <ul class="plan-features">
+            <li>✅ Unlimited Vacancy Posting</li>
+            <li>✅ Candidate Search</li>
+            <li>✅ AI Candidate Evaluation</li>
+            <li>✅ Recruitment Pipeline</li>
+            <li>✅ Hiring Analytics</li>
+            <li>✅ Recruiter Dashboard</li>
+            <li>✅ Client Management</li>
+          </ul>
+          <button class="btn success big" data-plan="recruiter">Get Started</button>
+          <p class="muted small" style="margin-top:10px">Staff accounts are activated by an administrator.</p>
+        </div>
+      </div>
+    </section>
+    
+  </main>
+
+  <!-- Auth modal (sign in / register) -->
+  <div id="auth-modal" class="modal-overlay hidden">
+    <div class="modal auth-modal">
+      <div class="modal-head">
+        <h2 id="auth-title">Welcome to TechBank Global</h2>
+        <button class="btn small" id="auth-close">✕</button>
+      </div>
+      <div class="auth-tabs">
+        <button class="btn small active" id="auth-tab-login">Sign In</button>
+        <button class="btn small" id="auth-tab-register">Create Account</button>
+      </div>
+      <div class="apply-form" id="auth-login-form">
+        <input id="login-email" placeholder="Email" />
+        <input id="login-password" type="password" placeholder="Password" />
+        <button class="btn primary big" id="login-btn">Sign In</button>
+      </div>
+      <div class="apply-form hidden" id="auth-register-form">
+        <input id="reg-name" placeholder="Full name *" />
+        <input id="reg-email" placeholder="Email *" />
+        <input id="reg-password" type="password" placeholder="Password (min 8 characters) *" />
+        <select id="reg-role">
+          <option value="candidate">I'm a candidate looking for jobs</option>
+          <option value="recruiter">I'm TechBank Global staff (needs admin approval)</option>
+        </select>
+        <button class="btn primary big" id="register-btn">Create Account</button>
+        <p class="muted small">Candidates are activated instantly. Staff accounts require administrator approval.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apply modal (candidate portal) -->
+  <div id="apply-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Apply: <span id="apply-vacancy-title"></span></h2>
+        <button class="btn small" id="apply-close">✕</button>
+      </div>
+      <div class="apply-form">
+        <p class="muted small" id="apply-as"></p>
+        <textarea id="apply-message" rows="3" placeholder="Anything you'd like our recruitment team to know? (optional)"></textarea>
+        <button class="btn primary big" id="apply-submit">Submit Application</button>
+        <p class="muted small">Your application goes straight to the TechBank Global recruitment team for review. We never submit anywhere else.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI evaluation modal (recruiter) -->
+  <div id="eval-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>AI Evaluation: <span id="eval-candidate-name"></span></h2>
+        <button class="btn small" id="eval-close">✕</button>
+      </div>
+      <div class="apply-form">
+        <select id="eval-vacancy"><option value="">Choose a vacancy *</option></select>
+        <button class="btn primary" id="eval-run">Run AI Evaluation</button>
+        <div id="eval-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offers comparison overlay -->
+  <div id="offers-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Compare Offers</h2>
+        <button class="btn small" id="offers-close">✕</button>
+      </div>
+      <div id="offers-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <input type="file" id="cand-resume-file" accept=".pdf,.docx,.txt" class="hidden" />
+  <script src="/app.js"></script>
+  <script src="/recruiter.js"></script>
+</body>
+</html>

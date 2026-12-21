@@ -1,0 +1,482 @@
+/* ============================================================
+   TECHBANK GLOBAL PRIVATE LIMITED
+   Angular 18 - Global Styles
+
+   Includes:
+   - Existing Authentication Styles
+   - Candidate Portal
+   - Recruiter Portal
+   - Admin Portal
+   - Dark Mode
+   - Phase 7A: Public Homepage
+   - Phase 7B: Public Job Search
+   - Phase 7C: Job Applications
+   ============================================================ */
+
+
+/* ============================================================
+   1. PUBLIC WEBSITE STYLES
+   ============================================================ */
+
+
+@import './app/public/public.css';
+@import './app/public/jobs.css';
+@import './app/public/apply.css';
+@import './app/public/phase8.css';
+/* ============================================================
+   2. GLOBAL RESET
+   ============================================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f5f8fd;
+  color: #15233a;
+}
+
+
+/* ============================================================
+   3. EXISTING APPLICATION HEADER
+   ============================================================ */
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  align-items: center;
+  background: white;
+  padding: 20px 5%;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.logo {
+  font-weight: 750;
+  font-size: 24px;
+}
+
+.logo span {
+  color: #087de5;
+}
+
+.top > span {
+  font-size: 13px;
+  color: #64748b;
+}
+
+
+/* ============================================================
+   4. MAIN APPLICATION LAYOUT
+   ============================================================ */
+
+main {
+  padding: 45px 16px;
+}
+
+/*
+   Public website layout isolation.
+
+   Prevents the existing main padding from affecting
+   the Phase 7A homepage, job search and application pages.
+*/
+
+main.public-main {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+}
+
+/*
+   Existing recruiter dashboard layout.
+*/
+
+main:has(app-recruiter-dashboard) {
+  padding: 12px;
+}
+
+
+/* ============================================================
+   5. AUTHENTICATION AND PORTAL CARDS
+   ============================================================ */
+
+.auth-card,
+.portal {
+  max-width: 450px;
+  margin: auto;
+  background: white;
+  padding: 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px #0a2b5910;
+}
+
+.portal {
+  max-width: 720px;
+}
+
+h1 {
+  margin: 0 0 8px;
+}
+
+.auth-card > p {
+  color: #64748b;
+}
+
+
+/* ============================================================
+   6. FORM ELEMENTS
+   ============================================================ */
+
+label {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0;
+}
+
+input,
+select {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  margin-top: 7px;
+  font: inherit;
+}
+
+
+/* ============================================================
+   7. EXISTING PRIMARY BUTTON
+   ============================================================ */
+
+.primary {
+  background: #087de5;
+  color: white;
+  border: 0;
+  border-radius: 25px;
+  padding: 13px 22px;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.primary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+
+/* ============================================================
+   8. STATUS MESSAGES
+   ============================================================ */
+
+.error {
+  color: #bd2020;
+}
+
+.success {
+  color: #16803c;
+}
+
+a {
+  color: #087de5;
+}
+
+
+/* ============================================================
+   9. RESPONSIVE AUTHENTICATION LAYOUT
+   ============================================================ */
+
+@media (max-width: 520px) {
+
+  .top {
+    display: block;
+  }
+
+  .top > span {
+    display: block;
+    margin-top: 8px;
+  }
+
+  .auth-card {
+    padding: 22px;
+  }
+
+}
+
+
+/* ============================================================
+   10. THEME TOGGLE
+   ============================================================ */
+
+.theme-toggle {
+  border: 1px solid #c9d8e8;
+  border-radius: 20px;
+  padding: 9px 14px;
+  background: #eef5ff;
+  color: #165d9e;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+
+/* ============================================================
+   11. DARK MODE - MAIN BACKGROUND
+   ============================================================ */
+
+.tb-dark body,
+.tb-dark main {
+  background: #101827;
+  color: #e7eef9;
+}
+
+
+/* ============================================================
+   12. DARK MODE - EXISTING COMPONENTS
+   ============================================================ */
+
+.tb-dark .top,
+.tb-dark .candidate-sidebar,
+.tb-dark .topbar,
+.tb-dark .content,
+.tb-dark .workspace,
+.tb-dark .auth-card,
+.tb-dark .portal,
+.tb-dark .surface,
+.tb-dark .panel,
+.tb-dark .metric,
+.tb-dark .insight-card,
+.tb-dark .chat-shell,
+.tb-dark .plan,
+.tb-dark .offer,
+.tb-dark .stat,
+.tb-dark .ticket,
+.tb-dark .column,
+.tb-dark .card {
+  background: #1b283b !important;
+  color: #e7eef9 !important;
+  border-color: #34455d !important;
+}
+
+
+/* ============================================================
+   13. DARK MODE - PORTAL SHELLS
+   ============================================================ */
+
+.tb-dark .candidate-shell,
+.tb-dark .recruiter-shell,
+.tb-dark .experience,
+.tb-dark .tools {
+  background: #101827;
+  color: #e7eef9;
+}
+
+
+/* ============================================================
+   14. DARK MODE - HEADINGS
+   ============================================================ */
+
+.tb-dark h1,
+.tb-dark h2,
+.tb-dark h3,
+.tb-dark strong,
+.tb-dark label,
+.tb-dark .heading,
+.tb-dark .heading h1 {
+  color: #e7eef9;
+}
+
+
+/* ============================================================
+   15. DARK MODE - FORM ELEMENTS
+   ============================================================ */
+
+.tb-dark input,
+.tb-dark textarea,
+.tb-dark select,
+.tb-dark .composer textarea {
+  background: #142135;
+  color: #e7eef9;
+  border-color: #41536a;
+}
+
+
+/* ============================================================
+   16. DARK MODE - FEATURE COMPONENTS
+   ============================================================ */
+
+.tb-dark .insight-tabs,
+.tb-dark .job-banner,
+.tb-dark .help-tile,
+.tb-dark .plan-note,
+.tb-dark .coaching,
+.tb-dark .skills-visual,
+.tb-dark .notification,
+.tb-dark .chat-context,
+.tb-dark .conversation,
+.tb-dark .chat-welcome {
+  background: #24354b;
+  color: #e7eef9;
+}
+
+
+/* ============================================================
+   17. DARK MODE - SECONDARY TEXT
+   ============================================================ */
+
+.tb-dark .top p,
+.tb-dark p,
+.tb-dark small,
+.tb-dark .muted {
+  color: #b6c5d7;
+}
+
+
+/* ============================================================
+   18. PUBLIC WEBSITE LAYOUT OVERRIDES
+   ============================================================ */
+
+/*
+   Preserve full-width homepage sections.
+*/
+
+.public-main {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+}
+
+/*
+   Public header remains independent of authenticated
+   application header styles.
+*/
+
+.public-main .hero {
+  width: 100%;
+}
+
+/*
+   Keep public job and application content centered.
+*/
+
+.public-main .jobs-page,
+.public-main .job-detail,
+.public-main .apply-page {
+  width: 100%;
+}
+
+/*
+   Prevent global form margins from disrupting
+   public search filters.
+*/
+
+.public-main .job-filters label {
+  margin: 0;
+}
+
+.public-main .job-filters input,
+.public-main .job-filters select {
+  margin-top: 0;
+}
+
+
+/* ============================================================
+   19. RESPONSIVE PUBLIC WEBSITE
+   ============================================================ */
+
+@media (max-width: 768px) {
+
+  main.public-main {
+    padding: 0;
+  }
+
+  .public-main .jobs-page,
+  .public-main .job-detail,
+  .public-main .apply-page {
+    width: 100%;
+  }
+
+}
+
+
+/* ============================================================
+   20. ACCESSIBILITY
+   ============================================================ */
+
+:focus-visible {
+  outline: 3px solid #087de5;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+}
+
+/* ============================================================
+   21. PUBLIC AND AUTHENTICATED LAYOUT SEPARATION
+   ============================================================ */
+
+/* Remove authenticated layout spacing from public pages */
+
+main.app-public-host {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  background: transparent;
+}
+
+/* Public website content */
+
+main.public-main {
+  display: block;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+}
+
+/* Full-width public sections */
+
+.app-public-host .hero,
+.app-public-host .p8-hero,
+.app-public-host .cta-section {
+  width: 100%;
+}
+
+/* Preserve existing authenticated dashboard spacing */
+
+main:not(.app-public-host):has(app-recruiter-dashboard) {
+  padding: 12px;
+}
+
+/* Public search filters */
+
+.app-public-host .job-filters label {
+  margin: 0;
+}
+
+.app-public-host .job-filters input,
+.app-public-host .job-filters select {
+  margin-top: 0;
+}
+
+/* ============================================================
+   END: PUBLIC LAYOUT SEPARATION
+   ============================================================ */
+
+/* ============================================================
+   END - TECHBANK GLOBAL GLOBAL STYLES
+   ============================================================ */

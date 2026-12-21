@@ -1,0 +1,351 @@
+# TechBank Global | AI Recruitment, Staffing & Workforce Platform
+
+**TechBank Global PRIVATE LIMITED**  
+*Smarter Recruitment. Better Careers.*
+
+> **Project status:** The Angular 18 frontend and Python FastAPI backend have documented feature source code across recruitment and six extended business modules. The complete Angular production build, backend router registration, live database compatibility, end-to-end workflows and production deployment have **not yet been verified**. Do not interpret the existence of source files as proof of operational readiness.
+
+## Contents
+
+1. [Executive overview](#executive-overview)
+2. [Architecture](#architecture)
+3. [Product capabilities](#product-capabilities)
+4. [Business modules](#business-modules)
+5. [AI capabilities](#ai-capabilities)
+6. [API integration](#api-integration)
+7. [Repository layout](#repository-layout)
+8. [Local setup](#local-setup)
+9. [Authentication and security](#authentication-and-security)
+10. [Testing and release verification](#testing-and-release-verification)
+11. [Deployment](#deployment)
+12. [Pricing and limitations](#pricing-and-limitations)
+13. [Management roadmap and decisions](#management-roadmap-and-decisions)
+
+## Executive overview
+
+TechBank Global aims to bring the recruitment-to-workforce lifecycle into one product: job discovery, candidate assessment, hiring, client CRM, staffing placements, onboarding, attendance, invoicing and analytics. It serves three audiences:
+
+- **Candidates:** Discover jobs, upload resumes, apply to vacancies, receive AI-assisted career insights and prepare for interviews.
+- **Recruiters:** Manage clients, candidates, vacancies, hiring pipelines and downstream staffing operations.
+- **Administrators:** Approve, disable and manage staff accounts and access.
+
+**Management priority:** Complete build and integration verification before public launch, followed by security, financial controls and deployment hardening.
+
+| Area | Documented implementation | Verification status |
+|---|---|---|
+| Frontend | Angular 18 role-based interfaces and incremental feature patches | Production build and browser workflows pending |
+| Backend | Existing FastAPI recruitment service and six extension directories | Router registration and schema compatibility pending |
+| Integration | Relative `/api` requests through Angular development proxy | Live end-to-end validation pending |
+| Commercial plans | Candidate and Company pricing screens | No subscription checkout or recurring billing established |
+
+## Architecture
+
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Frontend | Angular 18, TypeScript, CSS | Candidate, recruiter and administrator portals |
+| Backend | Python 3.10+, FastAPI, Pydantic | APIs, business rules, authorization and AI agents |
+| Persistence | SQLite | Accounts, vacancies, applications and extension records |
+| Authentication | PBKDF2-HMAC-SHA256 password hashes; HMAC-signed bearer tokens | Login and protected API access |
+| AI | Python agents; optional OpenAI-compatible LLM | Job matching, resume tailoring and interview preparation |
+| Development | Angular CLI proxy | `/api` forwarded to FastAPI on port 8000 |
+| Container serving | Nginx, Docker, Compose | Angular static serving and API reverse proxy |
+
+The original FastAPI application can continue serving its vanilla JavaScript UI from `static/` while Angular operates as a separate frontend. The initial Angular integration was intended to leave the original backend unchanged; later business modules are additive backend extensions.
+
+## Product capabilities
+
+### Candidate portal
+
+- Dashboard with career overview, vacancies, applications and suggested next actions.
+- PDF/DOCX/TXT resume upload and profile display.
+- Public job search, internal vacancies, direct applications and application tracking.
+- AI job matching, score breakdowns, skill gaps, resume tailoring and cover letters.
+- Job-specific interview questions, mock interview chat and AI coaching.
+- **Candidate self-assessment:** four user-entered criteria scored 0–5, maximum 20; not automatic AI scoring.
+- Saved searches, notifications, career-gap visualizations and JSON backup/restore.
+- `.ics` interview calendar export where interview dates exist.
+- Browser-local offer comparison and displayed subscription plans.
+
+### Recruiter portal
+
+- Candidate creation, search, editing, deletion, resume upload and vacancy-specific AI evaluation.
+- Client and vacancy management, recruitment overview and KPI displays.
+- Seven-stage pipeline: **Sourced → Applied → Screening → Shortlisted → Interview → Offer → Hired**.
+- Stage changes through dropdown or native HTML drag-and-drop, with interview-date editing.
+- CRM, placements, onboarding, timesheets, invoicing and recruitment analytics interfaces.
+
+**Human oversight:** AI evaluations are advisory. Hiring and rejection decisions remain with human recruiters.
+
+### Administration
+
+- Create and list staff accounts, approve pending users and disable access.
+- Angular role guards improve navigation; FastAPI must independently authorize every protected operation.
+
+### Experience and accessibility
+
+- Responsive desktop and smaller-screen layouts, light/dark mode and selected loading/empty/error states.
+- Keyboard, mobile/touch and advanced accessibility interactions still require browser testing.
+
+## Business modules
+
+| Phase | Capability | Angular folder | FastAPI extension | Status |
+|---|---|---|---|---|
+| 1 | Client CRM: contacts, opportunities, contracts, activities | `src/app/crm/` | `app/crm_extension/` | Source patch described; live integration pending |
+| 2 | Staffing: placements, assignments, extensions, history | `src/app/staffing/` | `app/staffing_extension/` | Source patch described; live integration pending |
+| 3 | Onboarding: offers, documents, joining checklists | `src/app/onboarding/` | `app/onboarding_extension/` | Source patch described; live integration pending |
+| 4 | Workforce: timesheets, overtime, leave, attendance | `src/app/timesheets/` | `app/timesheet_extension/` | Source patch described; live integration pending |
+| 5 | Billing: rates, invoices, payments, PDF export | `src/app/billing/` | `app/billing_extension/` | Source patch described; live integration pending |
+| 6 | Analytics: funnel, hours, revenue | `src/app/analytics/` | `app/analytics_extension/` | Source patch described; live integration pending |
+
+Important boundaries:
+
+- Background verification is a **manual workflow status**, not an external background-check integration.
+- Client approvals and consultant self-service require identity-linked, assignment-specific permissions.
+- Staffing invoicing is **not** SaaS subscription billing; finance controls and tax compliance remain incomplete.
+- Recruiter performance, true utilization and profitability require reliable attribution, capacity and cost data.
+- Financial summaries should preserve currency separation.
+
+## AI capabilities
+
+The original `app/agents/` package includes job search, matching, resume, cover letter and interview agents. An optional OpenAI-compatible LLM may improve outputs where configured; heuristic behavior may be used otherwise.
+
+- Match and skill-gap insights are decision support, not automatic selection.
+- Resume improvements must not fabricate candidate skills or qualifications.
+- Interview coaching is distinct from structured, persistent AI scoring.
+- Some dashboard, career-gap and AI response schemas need live validation against actual FastAPI responses.
+
+## API integration
+
+Representative routes from the supplied project documentation:
+
+| Domain | Representative endpoints |
+|---|---|
+| Authentication | `POST /api/auth/login`, `POST /api/auth/register`, `GET /api/auth/me` |
+| Recruitment | `/api/recruitment/overview`, `/api/recruitment/candidates`, `/api/recruitment/clients`, `/api/recruitment/vacancies`, `/api/recruitment/pipeline` |
+| Candidate portal | `GET /api/portal/vacancies`, `POST /api/portal/apply`, `/api/portal/my-applications` |
+| AI / career | `/api/search`, `/api/jobs/{job_id}/match`, `/api/jobs/{job_id}/resume`, `/api/jobs/{job_id}/interview`, `/api/jobs/{job_id}/chat`, `/api/jobs/{job_id}/pack` |
+| Tracking | `/api/tracker`, `/api/tracker/funnel`, `/api/tracker/{app_id}/ics` |
+| Career tools | `/api/career-gaps`, `/api/saved-searches`, `/api/backup`, `/api/backup/restore`, `/api/new-jobs`, `/api/refresh`, `/api/alerts/test` |
+| Administration | `/api/admin/users` |
+| CRM | `/api/recruitment/clients/{client_id}/contacts` and related subresources |
+| Staffing | `/api/staffing/placements`, `/api/staffing/assignments`, `/api/staffing/overview` |
+| Onboarding | `/api/onboarding/records`, `/api/onboarding/my` |
+| Workforce | `/api/workforce/timesheets`, `/api/workforce/leave`, `/api/workforce/reports/attendance` |
+| Billing | `/api/billing/invoices`, `/api/billing/rates`, `/api/billing/reports/revenue` |
+| Analytics | `/api/analytics/overview`, `/api/analytics/funnel`, `/api/analytics/revenue` |
+
+**Source of truth:** Inspect the running FastAPI OpenAPI documentation at <http://127.0.0.1:8000/docs>. Extension endpoints only exist if their routers are imported and registered.
+
+## Repository layout
+
+The two applications are separate sibling projects, not a single merged codebase:
+
+```text
+Documents/
+├── techbank-angular/
+│   ├── src/app/
+│   │   ├── auth/
+│   │   ├── core/
+│   │   ├── portals/
+│   │   │   ├── insights/
+│   │   │   ├── interview-chat/
+│   │   │   ├── career-tools/
+│   │   │   └── experience/
+│   │   ├── recruiter/
+│   │   ├── crm/
+│   │   ├── staffing/
+│   │   ├── onboarding/
+│   │   ├── timesheets/
+│   │   ├── billing/
+│   │   ├── analytics/
+│   │   └── app.routes.ts
+│   ├── tests/
+│   ├── scripts/
+│   ├── proxy.conf.json
+│   ├── Dockerfile.frontend
+│   ├── docker-compose.frontend.yml
+│   └── nginx.conf
+└── JobPortalAIAgents/
+    ├── app/
+    │   ├── agents/
+    │   ├── api/
+    │   ├── services/job_boards/
+    │   ├── crm_extension/
+    │   ├── staffing_extension/
+    │   ├── onboarding_extension/
+    │   ├── timesheet_extension/
+    │   ├── billing_extension/
+    │   ├── analytics_extension/
+    │   ├── auth.py
+    │   ├── database.py
+    │   ├── main.py
+    │   └── models.py
+    ├── static/
+    ├── data/
+    ├── tests/
+    ├── run.py
+    ├── requirements.txt
+    ├── Dockerfile
+    └── docker-compose.yml
+```
+
+## Local setup
+
+### Prerequisites
+
+- Node.js/npm compatible with Angular 18 (use a supported Node.js 20 LTS release).
+- Python 3.10+ and pip, plus backend dependencies.
+- Ports 4200 and 8000 available; disposable candidate, recruiter and admin test accounts.
+
+### 1. Start FastAPI
+
+```powershell
+cd "D:\OneDrive - Systems Limited\Documents\JobPortalAIAgents"
+python -m pip install -r requirements.txt
+# If .env.example exists and no .env has been configured:
+Copy-Item .env.example .env
+python run.py
+```
+
+Backend UI: <http://127.0.0.1:8000>  
+API docs: <http://127.0.0.1:8000/docs>
+
+### 2. Start Angular
+
+```powershell
+cd "D:\OneDrive - Systems Limited\Documents\techbank-angular"
+npm install
+npm run build
+npm start
+```
+
+Frontend: <http://localhost:4200>. The local proxy in `proxy.conf.json` forwards relative `/api` requests to port 8000; this arrangement does not require a separate local CORS change.
+
+### 3. Check extension registration
+
+From `JobPortalAIAgents`:
+
+```powershell
+Select-String -Path app/main.py -Pattern "include_router|extension|init_crm|init_staffing|init_onboarding|init_workforce|init_billing"
+python -c "from app.main import app; [print(','.join(sorted(r.methods)), r.path) for r in app.routes if hasattr(r, 'methods')]"
+```
+
+Confirm the actual import paths and one-time initialization lifecycle before registering extension routers. Back up SQLite and compare live tables/columns before schema changes.
+
+## Authentication and security
+
+The documented prototype uses PBKDF2-HMAC-SHA256 with per-user salts (240,000 iterations) for passwords and HMAC-SHA256 signed bearer tokens with seven-day expiry. Angular adds `Authorization: Bearer <token>` to relative `/api/` calls; HTTP 401 clears frontend session state.
+
+**Production security work:**
+
+1. Enforce candidate/recruiter/admin RBAC and ownership checks on every API, including financial and document downloads.
+2. Replace or mitigate `sessionStorage` token exposure; evaluate HttpOnly cookies, CSRF controls and server-side revocation.
+3. Secure `data/secret.key`, `.env`, SQLite databases, uploaded resumes, identity documents and backups.
+4. Add document malware scanning, encryption, retention/deletion policies and authenticated audit trails.
+5. Introduce finance-specific authorization, reconciliation, payment idempotency and applicable tax controls.
+6. Enforce HTTPS, secure headers, rate limits, monitoring and tested recovery procedures.
+
+Never commit credentials, production databases, tokens, resumes or personal documents.
+
+## Testing and release verification
+
+### Frontend checks
+
+```powershell
+npm install
+npm run build
+npm run test:contracts
+Get-ChildItem src -Recurse -Include *.ts,*.html | Select-String -Pattern "phase1|phase2"
+```
+
+Old `portals/phase1/` and `portals/phase2/` references should have been renamed to `portals/career-tools/` and `portals/experience/`. Five source-contract tests were reportedly passing in an earlier development phase, but static checks do not prove runtime behavior.
+
+### Backend checks
+
+```powershell
+python -m compileall -q app
+python -m pytest -v
+python test_api.py
+```
+
+`test_api.py` may require a running server and appropriate test environment. Extension prototype tests used isolated SQLite databases and simulated authorization, not full production integration.
+
+### Read-only API smoke checks
+
+From Angular, with backend running:
+
+```powershell
+$env:API_BASE_URL="http://127.0.0.1:8000"
+$env:TEST_CANDIDATE_TOKEN="<candidate-test-token>"
+$env:TEST_RECRUITER_TOKEN="<recruiter-test-token>"
+$env:TEST_ADMIN_TOKEN="<admin-test-token>"
+npm run test:api
+```
+
+Use disposable test accounts and never commit tokens or run destructive checks against production data.
+
+### Release acceptance checklist
+
+- [ ] Angular production build and backend Python tests pass.
+- [ ] All six extension router families are registered and visible in `/docs`.
+- [ ] SQLite tables, fields and migrations are compatible with real application models.
+- [ ] Candidate, recruiter and admin login and 401/403 restrictions work.
+- [ ] Create client → vacancy → candidate → application → pipeline progression.
+- [ ] Verify job matching, resume tailoring, interview chat, self-assessment and export.
+- [ ] Create placement → onboarding → timesheet approval → invoice → test payment.
+- [ ] Confirm analytics totals against database records, separated by currency.
+- [ ] Validate saved searches, notifications, calendar export and backup/restore.
+- [ ] Test responsive layouts, dark mode, keyboard navigation and mobile interactions.
+- [ ] Verify document ownership, financial permissions, secrets, TLS and audit logging.
+- [ ] Test container startup, API reverse proxy, persistence and recovery in staging.
+
+## Deployment
+
+Frontend assets include `Dockerfile.frontend`, `nginx.conf` and `docker-compose.frontend.yml`. The Compose starter assumes `techbank-angular` and `JobPortalAIAgents` are sibling directories and a FastAPI service named `fastapi`.
+
+```powershell
+docker compose -f docker-compose.frontend.yml up --build
+```
+
+If the backend Dockerfile, service names, persistence and ports match the configuration, the intended frontend URL is <http://localhost:8080>. **Container deployment has not been production-tested.** Validate HTTPS, secrets, health checks, allowed origins, storage durability, backups and reverse-proxy behavior before launch.
+
+## Pricing and limitations
+
+| Advertised plan | Displayed price | Actual status |
+|---|---:|---|
+| Candidate | $1/month | Pricing display only; no verified checkout or subscription lifecycle |
+| Company | $10/month | Pricing display only; no verified recurring billing or activation |
+
+Additional limitations:
+
+- Interview practice history is transient in Angular memory until refresh/reset; JSON export is available.
+- Offer comparison is browser-local and does not normalize taxes or currencies.
+- Some API response shapes are unspecified and may require Angular mapping changes.
+- Email/Telegram notifications and scheduled refresh depend on configured backend services.
+- Drag-and-drop uses native HTML events; touch accessibility requires testing.
+- Billing is not ready for tax-compliant customer invoicing without further controls.
+- No evidence has yet been supplied of production uptime, performance, full test coverage or customer adoption.
+
+## Management roadmap and decisions
+
+| Priority | Delivery focus | Acceptance criterion |
+|---|---|---|
+| P0 | Stabilize Angular build, Python tests, routers and API contracts | Clean builds and documented smoke-test results |
+| P1 | Integrate recruitment-to-invoice workflow | Repeatable role-aware end-to-end tests on staging data |
+| P2 | Secure data and finance operations | Migration, audit, access-control and recovery checks passed |
+| P3 | Operationalize | Validated analytics, monitoring, CI/CD and deployment sign-off |
+| P4 | Monetize | Payment provider, entitlements, renewals and cancellations tested |
+
+**Decisions needed:**
+
+1. Confirm whether the first commercial release targets recruitment SaaS, staffing operations or both.
+2. Approve a verification-first release gate and assign QA, security, finance and deployment owners.
+3. Decide whether and when to migrate from SQLite to PostgreSQL, using versioned migrations and tested backups.
+4. Define subscription fulfillment and billing requirements separately from staffing invoicing.
+
+---
+
+**TechBank Global PRIVATE LIMITED**  
+*Smarter Recruitment. Better Careers.*
+
+*This single README consolidates the supplied frontend and backend descriptions. Implementation status reflects the supplied documentation, not an independent build or live-system audit.*

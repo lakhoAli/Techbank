@@ -1,0 +1,20 @@
+# Run from a directory that contains both techbank-angular/ and JobPortalAIAgents/.
+services:
+  fastapi:
+    build: ../JobPortalAIAgents
+    expose:
+      - "8000"
+    environment:
+      HOST: "0.0.0.0"
+    volumes:
+      - techbank-data:/app/data
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - fastapi
+volumes:
+  techbank-data:

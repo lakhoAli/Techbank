@@ -1,0 +1,19 @@
+# Render.com deployment blueprint.
+# Push this repository to GitHub/GitLab, then create a new "Blueprint" service
+# on https://render.com - it will pick up this file automatically.
+services:
+  - type: web
+    name: job-portal-ai-agents
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/status
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      # Optional - set in the Render dashboard instead of committing secrets:
+      # LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, ADZUNA_APP_ID, ADZUNA_APP_KEY,
+      # REFRESH_HOURS, ALERT_EMAIL_TO, SMTP_*, TELEGRAM_*
