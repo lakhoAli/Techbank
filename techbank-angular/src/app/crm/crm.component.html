@@ -1,1 +1,535 @@
-<section class="crm"><a routerLink="/recruiter" class="back">← Recruiter dashboard</a><div class="heading"><div><span class="eyebrow">CLIENT RELATIONSHIP MANAGEMENT</span><h1>Client CRM</h1><p>Manage client relationships, contacts, opportunities, agreements and activity history.</p></div><button type="button" (click)="loadClients()">↻ Refresh</button></div><p *ngIf="error" class="alert error" role="alert">{{error}}</p><p *ngIf="notice" class="alert success" role="status">{{notice}}</p><p *ngIf="busy" role="status" class="alert">Loading…</p><div class="layout"><aside class="client-list"><label>Search clients<input [(ngModel)]="search" (keyup.enter)="loadClients()" placeholder="Company name"></label><button type="button" (click)="loadClients()">Search</button><h2>Clients ({{clients.length}})</h2><button type="button" class="client-item" *ngFor="let client of clients" [class.selected]="selected?.id===client.id" (click)="choose(client)"><strong>{{client.name}}</strong><small>{{client.industry||'Industry not specified'}} · {{client.location||'Location not specified'}}</small></button><p *ngIf="!clients.length">No clients found. Create clients from the existing Recruiter → Clients screen.</p></aside><div class="workspace" *ngIf="selected;else chooseClient"><div class="client-title"><div><span class="eyebrow">CLIENT ACCOUNT</span><h2>{{selected.name}}</h2><p>{{selected.industry}} · {{selected.location}}</p></div><span class="status">{{selected.status}}</span></div><nav class="tabs" aria-label="CRM sections"><button type="button" *ngFor="let t of tabs" [class.active]="tab===t" (click)="setTab(t)">{{t | titlecase}}</button></nav><section *ngIf="tab==='overview'"><h3>Account overview</h3><p class="muted">Existing client details are available now. Summary metrics require the proposed CRM overview endpoint.</p><div class="overview-cards"><div><small>Primary contact</small><strong>{{selected.contact_name||'Not assigned'}}</strong><p>{{selected.contact_email}}</p></div><div><small>Account status</small><strong>{{selected.status}}</strong></div><div><small>Website</small><strong>{{selected.website||'Not specified'}}</strong></div></div><div class="overview-cards" *ngIf="summary"><div *ngFor="let item of summary | keyvalue"><small>{{item.key}}</small><strong>{{format(item.value)}}</strong></div></div></section><form *ngIf="tab==='details'" (ngSubmit)="saveDetails()"><h3>Client profile</h3><div class="fields"><label>Industry<input name="industry" [(ngModel)]="selected.industry"></label><label>Location<input name="location" [(ngModel)]="selected.location"></label><label>Website<input name="website" [(ngModel)]="selected.website"></label><label>Primary contact<input name="contact" [(ngModel)]="selected.contact_name"></label><label>Contact email<input name="email" type="email" [(ngModel)]="selected.contact_email"></label><label>Contact phone<input name="phone" [(ngModel)]="selected.contact_phone"></label><label>Status<input name="status" [(ngModel)]="selected.status"></label><label>Notes<textarea name="notes" [(ngModel)]="selected.notes"></textarea></label></div><button type="submit" class="primary" [disabled]="busy">Save client</button></form><section *ngIf="entity"><div class="list-heading"><div><h3>{{tab | titlecase}}</h3><p class="muted">Records linked to {{selected.name}}</p></div><button class="primary" type="button" (click)="openCreate()">+ Add {{tab.slice(0,-1)}}</button></div><form *ngIf="showForm" class="editor" (ngSubmit)="save()"><h4>{{editId===null?'Create':'Edit'}} record</h4><div class="fields"><label *ngFor="let field of currentFields">{{field.label}}<input *ngIf="!field.type||['text','email','number','date'].includes(field.type)" [type]="field.type||'text'" [name]="field.key" [(ngModel)]="form[field.key]" [required]="!!field.required"><textarea *ngIf="field.type==='textarea'" [name]="field.key" [(ngModel)]="form[field.key]"></textarea><select *ngIf="field.type==='select'" [name]="field.key" [(ngModel)]="form[field.key]"><option *ngFor="let option of field.options" [value]="option">{{option}}</option></select><input *ngIf="field.type==='checkbox'" type="checkbox" [name]="field.key" [(ngModel)]="form[field.key]"></label></div><button type="submit" class="primary" [disabled]="busy">Save</button><button type="button" (click)="showForm=false">Cancel</button></form><div *ngIf="!rows.length&&!busy" class="empty">No records returned. The FastAPI CRM endpoints must be implemented before records can be saved.</div><article *ngFor="let row of rows" class="record"><div><strong>{{format(row['name']||row['title']||row['subject']||row['reference'])}}</strong><p><span *ngFor="let key of keys(row)">{{key.replace('_',' ')}}: {{format(row[key])}} · </span></p></div><div><button (click)="openEdit(row)">Edit</button><button class="danger" (click)="remove(row)">Delete</button></div></article></section></div><ng-template #chooseClient><div class="workspace empty"><h2>Select a client</h2><p>Choose a company on the left to open its CRM workspace.</p></div></ng-template></div></section>
+
+<section class="crm">
+
+  <a routerLink="/recruiter" class="back">
+    <span aria-hidden="true">←</span>
+    Recruiter dashboard
+  </a>
+
+  <!-- Header -->
+  <div class="heading">
+    <div>
+      <span class="eyebrow">CLIENT RELATIONSHIP MANAGEMENT</span>
+      <h1>Client CRM</h1>
+      <p>
+        Manage client relationships, contacts, opportunities,
+        agreements and activity history.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-btn"
+      (click)="loadClients()"
+      [disabled]="loadingClients"
+    >
+      <span aria-hidden="true">↻</span>
+      Refresh
+    </button>
+  </div>
+
+  <!-- Notifications -->
+  <p *ngIf="error" class="alert error" role="alert">
+    {{ error }}
+  </p>
+
+  <p *ngIf="notice" class="alert success" role="status">
+    {{ notice }}
+  </p>
+
+  <!-- Main layout -->
+  <div class="layout">
+
+    <!-- Client sidebar -->
+    <aside class="client-list">
+
+      <h2>Client accounts</h2>
+
+      <label for="crm-search">Search clients</label>
+
+      <div class="search-box">
+        <input
+          id="crm-search"
+          name="search"
+          [(ngModel)]="search"
+          (keyup.enter)="loadClients()"
+          placeholder="Company name"
+        />
+
+        <button
+          type="button"
+          (click)="loadClients()"
+          [disabled]="loadingClients"
+        >
+          Search
+        </button>
+      </div>
+
+      <div class="client-list-heading">
+        <h3>Clients</h3>
+        <span>{{ clients.length }}</span>
+      </div>
+
+      <p *ngIf="loadingClients" class="loading-text" role="status">
+        Loading clients...
+      </p>
+
+      <div
+        class="client-items"
+        *ngIf="!loadingClients"
+      >
+
+        <button
+          type="button"
+          class="client-item"
+          *ngFor="let client of clients"
+          [class.selected]="selected?.id === client.id"
+          [attr.aria-pressed]="selected?.id === client.id"
+          (click)="choose(client)"
+        >
+          <strong>{{ client.name }}</strong>
+
+          <small>
+            {{ client.industry || 'Industry not specified' }}
+            ·
+            {{ client.location || 'Location not specified' }}
+          </small>
+
+          <span class="client-status">
+            {{ client.status }}
+          </span>
+        </button>
+
+        <p *ngIf="!clients.length" class="empty-small">
+          No clients found.
+          Create clients from Recruiter → Clients.
+        </p>
+
+      </div>
+
+    </aside>
+
+    <!-- Workspace -->
+    <main class="workspace" *ngIf="selected; else chooseClient">
+
+      <!-- Client heading -->
+      <div class="client-title">
+
+        <div>
+          <span class="eyebrow">CLIENT ACCOUNT</span>
+
+          <h2>{{ selected.name }}</h2>
+
+          <p>
+            {{ selected.industry || 'Industry not specified' }}
+            ·
+            {{ selected.location || 'Location not specified' }}
+          </p>
+        </div>
+
+        <span class="status">
+          {{ selected.status }}
+        </span>
+
+      </div>
+
+      <!-- CRM tabs -->
+      <nav class="tabs" aria-label="CRM sections">
+
+        <button
+          type="button"
+          *ngFor="let t of tabs"
+          [class.active]="tab === t"
+          [attr.aria-current]="tab === t ? 'page' : null"
+          (click)="setTab(t)"
+        >
+          {{ t | titlecase }}
+        </button>
+
+      </nav>
+
+      <!-- Tab loading -->
+      <p
+        *ngIf="loadingRows"
+        class="loading-message"
+        role="status"
+      >
+        Loading {{ tab }}...
+      </p>
+
+      <!-- Overview -->
+      <section *ngIf="tab === 'overview' && !loadingRows">
+
+        <h3>Account overview</h3>
+
+        <p class="muted">
+          Review the selected client's account information and CRM metrics.
+        </p>
+
+        <div class="overview-cards">
+
+          <div>
+            <small>Primary contact</small>
+            <strong>
+              {{ selected.contact_name || 'Not assigned' }}
+            </strong>
+            <p>{{ selected.contact_email || 'No email available' }}</p>
+          </div>
+
+          <div>
+            <small>Account status</small>
+            <strong>{{ selected.status }}</strong>
+          </div>
+
+          <div>
+            <small>Website</small>
+            <strong>
+              {{ selected.website || 'Not specified' }}
+            </strong>
+          </div>
+
+        </div>
+
+        <div
+          class="overview-cards"
+          *ngIf="summary && (summary | keyvalue).length"
+        >
+
+          <div *ngFor="let item of summary | keyvalue">
+            <small>{{ item.key | titlecase }}</small>
+            <strong>{{ format(item.value) }}</strong>
+          </div>
+
+        </div>
+
+        <p *ngIf="!summary" class="empty">
+          No additional CRM overview metrics are available.
+        </p>
+
+      </section>
+
+      <!-- Client details -->
+      <section *ngIf="tab === 'details'">
+
+        <h3>Client profile</h3>
+
+        <p class="muted">
+          Update the contact and account information for this client.
+        </p>
+
+        <form (ngSubmit)="saveDetails()">
+
+          <div class="fields">
+
+            <label>
+              Industry
+              <input
+                name="industry"
+                [(ngModel)]="detailsForm['industry']"
+                maxlength="150"
+              />
+            </label>
+
+            <label>
+              Location
+              <input
+                name="location"
+                [(ngModel)]="detailsForm['location']"
+                maxlength="200"
+              />
+            </label>
+
+            <label>
+              Website
+              <input
+                name="website"
+                type="url"
+                [(ngModel)]="detailsForm['website']"
+                maxlength="500"
+              />
+            </label>
+
+            <label>
+              Primary contact
+              <input
+                name="contact_name"
+                [(ngModel)]="detailsForm['contact_name']"
+                maxlength="150"
+              />
+            </label>
+
+            <label>
+              Contact email
+              <input
+                name="contact_email"
+                type="email"
+                [(ngModel)]="detailsForm['contact_email']"
+                maxlength="254"
+              />
+            </label>
+
+            <label>
+              Contact phone
+              <input
+                name="contact_phone"
+                type="tel"
+                [(ngModel)]="detailsForm['contact_phone']"
+                maxlength="40"
+              />
+            </label>
+
+            <label>
+              Status
+              <input
+                name="status"
+                [(ngModel)]="detailsForm['status']"
+                maxlength="50"
+              />
+            </label>
+
+            <label class="full-width">
+              Notes
+              <textarea
+                name="notes"
+                rows="4"
+                [(ngModel)]="detailsForm['notes']"
+              ></textarea>
+            </label>
+
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="submit"
+              class="primary"
+              [disabled]="saving"
+            >
+              {{ saving ? 'Saving...' : 'Save client' }}
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              (click)="openDetails()"
+              [disabled]="saving"
+            >
+              Reset changes
+            </button>
+          </div>
+
+        </form>
+
+      </section>
+
+      <!-- Contacts, opportunities, contracts and activities -->
+      <section *ngIf="entity">
+
+        <div class="list-heading">
+
+          <div>
+            <h3>{{ tab | titlecase }}</h3>
+
+            <p class="muted">
+              Records linked to {{ selected.name }}.
+            </p>
+          </div>
+
+          <button
+            class="primary"
+            type="button"
+            (click)="openCreate()"
+            [disabled]="saving"
+          >
+            + Add {{ tab === 'activities' ? 'activity' : tab.slice(0, -1) }}
+          </button>
+
+        </div>
+
+        <!-- Record editor -->
+        <form
+          *ngIf="showForm"
+          class="editor"
+          (ngSubmit)="save()"
+        >
+
+          <h4>
+            {{ editId === null ? 'Create' : 'Edit' }}
+            {{ tab === 'activities' ? 'activity' : tab.slice(0, -1) }}
+          </h4>
+
+          <div class="fields">
+
+            <label *ngFor="let field of currentFields">
+
+              {{ field.label }}
+
+              <!-- Text, email, number, date -->
+              <input
+                *ngIf="
+                  !field.type ||
+                  ['text', 'email', 'number', 'date'].includes(field.type)
+                "
+                [type]="field.type || 'text'"
+                [name]="field.key"
+                [(ngModel)]="form[field.key]"
+                [required]="!!field.required"
+                [attr.maxlength]="field.type === 'text' ? 500 : null"
+              />
+
+              <!-- Textarea -->
+              <textarea
+                *ngIf="field.type === 'textarea'"
+                [name]="field.key"
+                [(ngModel)]="form[field.key]"
+                rows="4"
+              ></textarea>
+
+              <!-- Select -->
+              <select
+                *ngIf="field.type === 'select'"
+                [name]="field.key"
+                [(ngModel)]="form[field.key]"
+                [required]="!!field.required"
+              >
+                <option value="">Select {{ field.label }}</option>
+
+                <option
+                  *ngFor="let option of field.options"
+                  [value]="option"
+                >
+                  {{ option }}
+                </option>
+              </select>
+
+              <!-- Checkbox -->
+              <span
+                class="checkbox-control"
+                *ngIf="field.type === 'checkbox'"
+              >
+                <input
+                  type="checkbox"
+                  [name]="field.key"
+                  [(ngModel)]="form[field.key]"
+                />
+                <span>Yes</span>
+              </span>
+
+            </label>
+
+          </div>
+
+          <div class="form-actions">
+
+            <button
+              type="submit"
+              class="primary"
+              [disabled]="saving"
+            >
+              {{ saving ? 'Saving...' : 'Save record' }}
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              (click)="showForm = false"
+              [disabled]="saving"
+            >
+              Cancel
+            </button>
+
+          </div>
+
+        </form>
+
+        <!-- Empty records -->
+        <div
+          *ngIf="!rows.length && !loadingRows"
+          class="empty"
+        >
+          <h4>No {{ tab }} found</h4>
+
+          <p>
+            There are no records linked to this client yet.
+            Use the Add button to create the first record.
+          </p>
+        </div>
+
+        <!-- Record list -->
+        <div class="records">
+
+          <article
+            *ngFor="let row of rows"
+            class="record"
+          >
+
+            <div class="record-content">
+
+              <strong>
+                {{
+                  format(
+                    row['name'] ||
+                    row['title'] ||
+                    row['subject'] ||
+                    row['reference']
+                  )
+                }}
+              </strong>
+
+              <p>
+                <span *ngFor="let key of keys(row)">
+                  {{ key.replace('_', ' ') }}:
+                  {{ format(row[key]) }}
+                  ·
+                </span>
+              </p>
+
+            </div>
+
+            <div class="record-actions">
+
+              <button
+                type="button"
+                (click)="openEdit(row)"
+                [disabled]="saving || deletingId !== null"
+              >
+                Edit
+              </button>
+
+              <button
+                type="button"
+                class="danger"
+                (click)="remove(row)"
+                [disabled]="saving || deletingId !== null"
+              >
+                {{ deletingId === row['id'] ? 'Deleting...' : 'Delete' }}
+              </button>
+
+            </div>
+
+          </article>
+
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- No client selected -->
+    <ng-template #chooseClient>
+
+      <main class="workspace empty choose-client">
+        <div>
+          <h2>Select a client</h2>
+
+          <p>
+            Choose a company from the client list to open
+            its CRM workspace.
+          </p>
+        </div>
+      </main>
+
+    </ng-template>
+
+  </div>
+
+</section>

@@ -24,7 +24,8 @@ export const routes: Routes = [
     canActivate: [roleGuard],
     data: { roles: ['candidate'] },
     loadComponent: () =>
-      import('./portals/candidate.component')
+      import('./portals/candidate/candidate.component')
+
         .then(m => m.CandidateComponent)
   },
 
@@ -76,7 +77,7 @@ export const routes: Routes = [
     canActivate: [roleGuard],
     data: { roles: ['admin'] },
     loadComponent: () =>
-      import('./portals/admin.component')
+     import('./portals/admin/admin.component')
         .then(m => m.AdminComponent)
   },
 

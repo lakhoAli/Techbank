@@ -1,13 +1,425 @@
+
 <main class="screening-shell">
-  <header class="hero"><div><p class="eyebrow">TechBank Global · Internal Operations</p><h1>Talent screening & verification</h1><p>Screen Pakistani talent internally before sharing approved profiles with international employers.</p></div><button type="button" (click)="refresh()" [disabled]="loading || busy">Refresh cases</button></header>
-  <p class="alert error" role="alert" *ngIf="error">{{error}}</p><p class="alert success" aria-live="polite" *ngIf="notice">{{notice}}</p>
-  <section class="card" aria-labelledby="new-case"><h2 id="new-case">Start screening</h2><form (ngSubmit)="create()" class="row"><label>Existing candidate ID<input name="candidateId" [(ngModel)]="candidateId" required maxlength="128" placeholder="Candidate identifier" /></label><label class="check"><input type="checkbox" name="consent" [(ngModel)]="consent" /> Sharing consent recorded</label><button type="submit" [disabled]="busy || !candidateId.trim()">Create case</button></form><p class="hint">Consent must be independently confirmed with the candidate. The Phase 9A consent API is a prototype.</p></section>
-  <div class="columns"><section class="card" aria-labelledby="case-heading"><h2 id="case-heading">Screening cases</h2><p *ngIf="loading">Loading cases…</p><p *ngIf="!loading && !cases.length">No cases found.</p><ul class="case-list"><li *ngFor="let item of cases;trackBy:trackCase"><button type="button" class="case" [class.active]="selected?.id===item.id" (click)="select(item)"><strong>{{item.candidate_id}}</strong><span class="badge">{{item.status.replaceAll('_',' ')}}</span><small>{{item.created_at | date:'mediumDate'}}</small></button></li></ul></section>
-  <section class="card detail" *ngIf="selected as candidate" aria-labelledby="detail-heading"><h2 id="detail-heading">Candidate: {{candidate.candidate_id}}</h2><p><strong>Status:</strong> {{candidate.status.replaceAll('_',' ')}} <span class="muted"> · Case {{candidate.id}}</span></p>
-    <div class="divider"><h3>1. Schedule interview</h3><form (ngSubmit)="schedule()" class="form-grid"><label>Assessment type<select name="kind" [ngModel]="kind" (ngModelChange)="setKind($event)"><option value="technical">Technical interview</option><option value="english">English communication</option></select></label><label>Assigned assessor ID<input name="assessor" [(ngModel)]="assessorId" required /></label><label>Interview date and time (local)<input type="datetime-local" name="schedule" [(ngModel)]="scheduleAt" required /></label><button type="submit" [disabled]="busy || !assessorId.trim() || !scheduleAt">Schedule</button></form></div>
-    <div class="divider"><h3>2. Submit {{kind}} assessment</h3><p class="hint">Scores are recorded by the assigned assessor. Each assessment may be submitted once.</p><form (ngSubmit)="submitAssessment()"><label>Interview ID<input name="interviewId" [(ngModel)]="interviewIds[kind]" required placeholder="Scheduled interview UUID" /></label><div class="score-grid"><label *ngFor="let criterion of criteria | keyvalue">{{criterion.key.replaceAll('_',' ')}} (0–{{criterion.value}})<input type="number" [name]="'score-'+criterion.key" [(ngModel)]="scores[criterion.key]" [min]="0" [max]="criterion.value" step="1" required /></label></div><p><strong>Score: {{total}} / 100</strong> <span class="muted">Minimum 70</span></p><label>Assessment feedback<textarea name="feedback" [(ngModel)]="feedback" maxlength="5000" required rows="3"></textarea></label><button type="submit" [disabled]="busy || !interviewIds[kind].trim() || !feedback.trim() || !isValidScores">Submit assessment</button></form></div>
-    <div class="divider"><h3>3. Remote-work readiness</h3><form (ngSubmit)="submitReadiness()"><label class="check"><input type="checkbox" name="readinessPassed" [(ngModel)]="readinessPassed" /> Candidate passed readiness review</label><label>Review notes<textarea name="readinessNotes" [(ngModel)]="readinessNotes" maxlength="3000" rows="2" required></textarea></label><button type="submit" [disabled]="busy || !readinessNotes.trim()">Save readiness</button></form></div>
-    <div class="divider"><h3>4. Final verification decision</h3><p class="hint">Manager/admin approval requires technical and English scores ≥70 and passed readiness. Assessors cannot approve their own cases.</p><form (ngSubmit)="submitDecision()"><label>Decision<select name="decision" [(ngModel)]="decisionType"><option value="VERIFIED">Verify</option><option value="REJECTED">Reject</option><option value="REASSESSMENT_REQUIRED">Reassessment required</option><option value="SUSPENDED">Suspend</option></select></label><label>Decision reason<textarea name="decisionReason" [(ngModel)]="decisionReason" maxlength="3000" rows="2" required></textarea></label><button type="submit" [disabled]="busy || !decisionReason.trim()">Submit decision</button></form><p><strong>Employer sharing:</strong> {{candidate.consent_to_share ? 'Enabled (prototype consent)' : 'Disabled'}}</p><button type="button" class="secondary" [disabled]="busy" (click)="updateConsent(!candidate.consent_to_share)">{{candidate.consent_to_share ? 'Revoke' : 'Enable'}} sharing</button></div>
-    <div class="divider"><h3>Activity history</h3><p *ngIf="!events.length">No events loaded.</p><ul class="events"><li *ngFor="let e of events"><strong>{{e.action}}</strong> · {{e.actor_id}} <small>{{e.created_at | date:'short'}}</small><span *ngIf="e.details"> · {{e.details}}</span></li></ul></div>
-  </section></div>
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">TechBank Global · Internal Operations</p>
+      <h1>Talent screening &amp; verification</h1>
+      <p>
+        Screen Pakistani talent internally before sharing approved
+        profiles with international employers.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="refresh()"
+      [disabled]="loading || busy">
+      {{ loading ? 'Refreshing...' : 'Refresh cases' }}
+    </button>
+  </header>
+
+  <p class="alert error" role="alert" *ngIf="error">
+    {{ error }}
+  </p>
+
+  <p class="alert success" aria-live="polite" *ngIf="notice">
+    {{ notice }}
+  </p>
+
+  <!-- Create screening case -->
+  <section class="card" aria-labelledby="new-case">
+    <h2 id="new-case">Start screening</h2>
+
+    <form (ngSubmit)="create()" class="row">
+
+      <label>
+        Existing candidate ID
+        <input
+          name="candidateId"
+          [(ngModel)]="candidateId"
+          required
+          maxlength="128"
+          placeholder="Candidate identifier">
+      </label>
+
+      <label class="check">
+        <input
+          type="checkbox"
+          name="consent"
+          [(ngModel)]="consent">
+        Sharing consent recorded
+      </label>
+
+      <button
+        type="submit"
+        [disabled]="busy || !candidateId.trim()">
+        Create case
+      </button>
+
+    </form>
+
+    <p class="hint">
+      Consent must be independently confirmed with the candidate.
+      The backend must retain evidence of consent and its timestamp.
+    </p>
+  </section>
+
+  <div class="columns">
+
+    <!-- Screening cases -->
+    <section class="card" aria-labelledby="case-heading">
+
+      <div class="section-heading">
+        <h2 id="case-heading">Screening cases</h2>
+        <span class="count">{{ cases.length }} records</span>
+      </div>
+
+      <p *ngIf="loading">Loading screening cases...</p>
+
+      <p *ngIf="!loading && !cases.length">
+        No screening cases found.
+      </p>
+
+      <ul class="case-list">
+        <li *ngFor="let item of cases; trackBy: trackCase">
+
+          <button
+            type="button"
+            class="case"
+            [class.active]="selected?.id === item.id"
+            [attr.aria-pressed]="selected?.id === item.id"
+            (click)="select(item)">
+
+            <strong>{{ item.candidate_id }}</strong>
+
+            <span class="badge">
+              {{ item.status.replaceAll('_', ' ') }}
+            </span>
+
+            <small>
+              Created {{ item.created_at | date:'mediumDate' }}
+            </small>
+
+          </button>
+
+        </li>
+      </ul>
+
+    </section>
+
+    <!-- Selected candidate -->
+    <section
+      class="card detail"
+      *ngIf="selected as candidate"
+      aria-labelledby="detail-heading">
+
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Selected screening case</p>
+          <h2 id="detail-heading">
+            Candidate: {{ candidate.candidate_id }}
+          </h2>
+        </div>
+      </div>
+
+      <p class="status-line">
+        <strong>Status:</strong>
+
+        <span class="badge">
+          {{ candidate.status.replaceAll('_', ' ') }}
+        </span>
+      </p>
+
+      <p class="muted">
+        Case ID: {{ candidate.id }}
+      </p>
+
+      <!-- 1. Schedule interview -->
+      <div class="divider">
+
+        <h3>1. Schedule interview</h3>
+
+        <form
+          (ngSubmit)="schedule()"
+          class="form-grid">
+
+          <label>
+            Assessment type
+
+            <select
+              name="kind"
+              [ngModel]="kind"
+              (ngModelChange)="setKind($event)">
+
+              <option value="technical">
+                Technical interview
+              </option>
+
+              <option value="english">
+                English communication
+              </option>
+
+            </select>
+          </label>
+
+          <label>
+            Assigned assessor ID
+
+            <input
+              name="assessor"
+              [(ngModel)]="assessorId"
+              required
+              maxlength="128">
+          </label>
+
+          <label>
+            Interview date and time (local)
+
+            <input
+              type="datetime-local"
+              name="schedule"
+              [(ngModel)]="scheduleAt"
+              required>
+          </label>
+
+          <button
+            type="submit"
+            [disabled]="busy || !assessorId.trim() || !scheduleAt">
+            Schedule interview
+          </button>
+
+        </form>
+
+      </div>
+
+      <!-- 2. Assessment -->
+      <div class="divider">
+
+        <h3>2. Submit {{ kind }} assessment</h3>
+
+        <p class="hint">
+          Scores must be entered by the assigned assessor.
+          Each assessment should only be submitted once.
+        </p>
+
+        <form (ngSubmit)="submitAssessment()">
+
+          <label>
+            Interview ID
+
+            <input
+              name="interviewId"
+              [(ngModel)]="interviewIds[kind]"
+              required
+              placeholder="Scheduled interview UUID">
+          </label>
+
+          <div class="score-grid">
+
+            <label *ngFor="let criterion of criteria | keyvalue">
+
+              {{ criterion.key.replaceAll('_', ' ') }}
+              (0–{{ criterion.value }})
+
+              <input
+                type="number"
+                [name]="'score-' + criterion.key"
+                [(ngModel)]="scores[criterion.key]"
+                [min]="0"
+                [max]="criterion.value"
+                step="1"
+                required>
+
+            </label>
+
+          </div>
+
+          <div class="score-summary">
+            <strong>Score: {{ total }} / 100</strong>
+            <span class="muted">Minimum passing score: 70</span>
+          </div>
+
+          <label>
+            Assessment feedback
+
+            <textarea
+              name="feedback"
+              [(ngModel)]="feedback"
+              maxlength="5000"
+              required
+              rows="3">
+            </textarea>
+          </label>
+
+          <button
+            type="submit"
+            [disabled]="busy || !canSubmitAssessment">
+            Submit assessment
+          </button>
+
+        </form>
+
+      </div>
+
+      <!-- 3. Readiness -->
+      <div class="divider">
+
+        <h3>3. Remote-work readiness</h3>
+
+        <form (ngSubmit)="submitReadiness()">
+
+          <label class="check">
+            <input
+              type="checkbox"
+              name="readinessPassed"
+              [(ngModel)]="readinessPassed">
+
+            Candidate passed readiness review
+          </label>
+
+          <label>
+            Review notes
+
+            <textarea
+              name="readinessNotes"
+              [(ngModel)]="readinessNotes"
+              maxlength="3000"
+              rows="3"
+              required>
+            </textarea>
+          </label>
+
+          <button
+            type="submit"
+            [disabled]="busy || !readinessNotes.trim()">
+            Save readiness review
+          </button>
+
+        </form>
+
+      </div>
+
+      <!-- 4. Final decision -->
+      <div class="divider">
+
+        <h3>4. Final verification decision</h3>
+
+        <p class="hint">
+          Manager/admin approval requires technical and English scores
+          of at least 70 and passed readiness. Assessors must not approve
+          their own cases. The backend must enforce these requirements.
+        </p>
+
+        <form (ngSubmit)="submitDecision()">
+
+          <label>
+            Decision
+
+            <select
+              name="decision"
+              [(ngModel)]="decisionType">
+
+              <option value="VERIFIED">Verify</option>
+              <option value="REJECTED">Reject</option>
+              <option value="REASSESSMENT_REQUIRED">
+                Reassessment required
+              </option>
+              <option value="SUSPENDED">Suspend</option>
+
+            </select>
+          </label>
+
+          <label>
+            Decision reason
+
+            <textarea
+              name="decisionReason"
+              [(ngModel)]="decisionReason"
+              maxlength="3000"
+              rows="3"
+              required>
+            </textarea>
+          </label>
+
+          <button
+            type="submit"
+            [disabled]="busy || !canSubmitDecision">
+            Submit decision
+          </button>
+
+        </form>
+
+        <div class="consent-status">
+
+          <p>
+            <strong>Employer sharing:</strong>
+
+            <span
+              [class.enabled]="candidate.consent_to_share"
+              [class.disabled]="!candidate.consent_to_share">
+
+              {{ candidate.consent_to_share
+                ? 'Enabled'
+                : 'Disabled' }}
+
+            </span>
+          </p>
+
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="busy"
+            (click)="updateConsent(!candidate.consent_to_share)">
+
+            {{ candidate.consent_to_share
+              ? 'Revoke sharing consent'
+              : 'Enable sharing consent' }}
+
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- 5. Audit history -->
+      <div class="divider">
+
+        <h3>5. Activity history</h3>
+
+        <p *ngIf="loadingHistory">
+          Loading activity history...
+        </p>
+
+        <p *ngIf="!loadingHistory && !events.length">
+          No activity events found.
+        </p>
+
+        <ul class="events">
+
+          <li *ngFor="let event of events; trackBy: trackEvent">
+
+            <div>
+              <strong>{{ event.action }}</strong>
+              <span> · {{ event.actor_id }}</span>
+            </div>
+
+            <small>
+              {{ event.created_at | date:'medium' }}
+            </small>
+
+            <p *ngIf="event.details">
+              {{ event.details }}
+            </p>
+
+          </li>
+
+        </ul>
+
+      </div>
+
+    </section>
+
+  </div>
+
 </main>

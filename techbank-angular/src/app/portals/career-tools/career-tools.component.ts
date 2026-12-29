@@ -1,32 +1,130 @@
-import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
-interface SavedSearch {id:number;name:string;keywords:string;location:string;country:string;remote_only:boolean;work_types:string[];sources:string[];fan_out:boolean}
-interface SearchForm {name:string;keywords:string;location:string;country:string;remote_only:boolean;fan_out:boolean;work_types:string[];sources:string[]}
-@Component({selector:'app-career-tools',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./career-tools.component.html',styleUrl:'./career-tools.component.css'})
-export class CareerToolsComponent implements OnInit {
- @Input() section:'searches'|'gaps'|'backup'='searches';
- @Output() searchRequested=new EventEmitter<SearchForm>();
- private http=inject(HttpClient);
- searches:SavedSearch[]=[];gapData:unknown=null;busy=false;error='';notice='';
- form:SearchForm={name:'',keywords:'',location:'',country:'',remote_only:false,fan_out:true,work_types:[],sources:[]};
- ngOnInit(){this.reload()}
- reload(){this.error='';this.notice='';if(this.section==='searches')this.loadSearches();if(this.section==='gaps')this.loadGaps()}
- loadSearches(){this.busy=true;this.http.get<SavedSearch[]>('/api/saved-searches').subscribe({next:items=>{this.searches=items;this.busy=false},error:e=>this.fail(e,'Unable to load saved searches')})}
- save(){if(!this.form.name.trim())return;this.busy=true;this.error='';this.http.post<SavedSearch>('/api/saved-searches',this.form).subscribe({next:()=>{this.notice='Search saved';this.form={name:'',keywords:'',location:'',country:'',remote_only:false,fan_out:true,work_types:[],sources:[]};this.loadSearches()},error:e=>this.fail(e,'Could not save search')})}
- run(item:SavedSearch){this.searchRequested.emit({...item});this.notice='Search filters applied. Search results will load in the Jobs screen.'}
- remove(item:SavedSearch){if(!confirm(`Delete saved search "${item.name}"?`))return;this.http.delete(`/api/saved-searches/${item.id}`).subscribe({next:()=>{this.notice='Search removed';this.loadSearches()},error:e=>this.fail(e,'Delete failed')})}
- loadGaps(){this.busy=true;this.http.get<unknown>('/api/career-gaps').subscribe({next:data=>{this.gapData=data;this.busy=false},error:e=>this.fail(e,'Could not load career gaps')})}
- get gapItems():{name:string;count:number}[]{const d=this.gapData;if(!d||typeof d!=='object')return [];const obj=d as Record<string,unknown>;const candidate=obj['skills']??obj['missing_skills']??obj['gaps']??d;
-  if(Array.isArray(candidate))return candidate.map(item=>{if(typeof item==='string')return {name:item,count:1};if(item&&typeof item==='object'){const x=item as Record<string,unknown>;return {name:String(x['skill']??x['name']??''),count:Number(x['count']??x['frequency']??1)}}return {name:'',count:0}}).filter(x=>x.name&&Number.isFinite(x.count));
-  if(candidate&&typeof candidate==='object')return Object.entries(candidate as Record<string,unknown>).filter(([,v])=>typeof v==='number').map(([name,count])=>({name,count:count as number}));return []}
- get maxGap(){return Math.max(1,...this.gapItems.map(x=>x.count))}
- width(n:number){return Math.max(0,Math.min(100,n/this.maxGap*100))}
- exportBackup(){this.busy=true;this.http.get('/api/backup',{responseType:'blob'}).subscribe({next:blob=>{this.busy=false;this.download(blob,'techbank-backup.json')},error:e=>this.fail(e,'Backup download failed')})}
- exportTracker(){this.busy=true;this.http.get('/api/tracker/export',{responseType:'blob'}).subscribe({next:blob=>{this.busy=false;this.download(blob,'techbank-tracker-export')},error:e=>this.fail(e,'Tracker export failed')})}
- restore(event:Event){const input=event.target as HTMLInputElement;const file=input.files?.[0];if(!file)return;if(file.size>10_000_000){this.error='Backup file exceeds 10 MB';input.value='';return}if(!confirm('Restore this backup? Existing data may be updated. Use a test account first.')){input.value='';return}this.busy=true;this.error='';file.text().then(text=>{let payload:unknown;try{payload=JSON.parse(text)}catch{throw new Error('Invalid JSON backup')}if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new Error('Backup must contain a JSON object');return this.http.post('/api/backup/restore',payload).toPromise()}).then(()=>{this.notice='Restore request completed';this.busy=false;input.value=''}).catch((e:unknown)=>{this.busy=false;this.error=e instanceof Error?e.message:'Restore failed';input.value=''})}
- private download(blob:Blob,name:string){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
- private fail(e:HttpErrorResponse,message:string){this.busy=false;this.error=typeof e.error?.detail==='string'?e.error.detail:message}
+import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+@Component({
+  selector: 'app-career-tools',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  template: `
+    <section class="career-tools-page">
+
+      <ng-container [ngSwitch]="section">
+
+        <div *ngSwitchCase="'searches'" class="tool-section">
+          <h2>Saved Job Searches</h2>
+          <p>Run a job search using your saved search criteria.</p>
+
+          <form (ngSubmit)="runSearch()">
+            <label for="savedSearch">Search keywords</label>
+
+            <div class="search-row">
+              <input
+                id="savedSearch"
+                type="text"
+                name="savedSearch"
+                [(ngModel)]="searchText"
+                placeholder="Example: Java Developer" />
+
+              <button type="submit" [disabled]="!searchText.trim()">
+                Run Search
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div *ngSwitchCase="'gaps'" class="tool-section">
+          <h2>Career Skill Gaps</h2>
+          <p>
+            Identify skills you may need to improve for your target roles.
+          </p>
+
+          <div class="tool-placeholder">
+            <h3>Skill Gap Analysis</h3>
+            <p>
+              Skill gap analysis will be available when the career analysis
+              functionality is connected to the backend.
+            </p>
+          </div>
+        </div>
+
+        <div *ngSwitchCase="'backup'" class="tool-section">
+          <h2>Career Backup</h2>
+          <p>Keep a backup of your important career information.</p>
+
+          <div class="tool-placeholder">
+            <h3>Career Data Backup</h3>
+            <p>
+              Backup and restore functionality can be connected here when
+              the corresponding backend endpoints are available.
+            </p>
+          </div>
+        </div>
+
+        <div *ngSwitchDefault class="tool-section">
+          <h2>Career Tools</h2>
+          <p>Select a career tool from the portal navigation.</p>
+        </div>
+
+      </ng-container>
+    </section>
+  `,
+  styles: [`
+    :host { display: block; }
+    .career-tools-page { padding: 24px; }
+    .tool-section h2 { margin-top: 0; }
+    .tool-section > p { color: #64748b; }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .search-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    .search-row button {
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 8px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+    .search-row button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+    .tool-placeholder {
+      margin-top: 20px;
+      padding: 20px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    @media (max-width: 600px) {
+      .search-row { flex-direction: column; }
+    }
+  `]
+})
+export class CareerToolsComponent {
+  @Input() section = '';
+
+  @Output() searchRequested = new EventEmitter<string>();
+
+  searchText = '';
+
+  runSearch(): void {
+    const query = this.searchText.trim();
+
+    if (!query) {
+      return;
+    }
+
+    this.searchRequested.emit(query);
+  }
 }

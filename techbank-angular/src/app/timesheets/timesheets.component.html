@@ -1,4 +1,519 @@
-<section class="workforce"><a routerLink="/recruiter">← Recruiter dashboard</a><header><div><small>TECHBANK GLOBAL · WORKFORCE OPERATIONS</small><h1>Timesheets & Attendance</h1><p>Weekly hours, overtime, leave approvals and attendance reports.</p></div><button (click)="refresh()">↻ Refresh</button></header><p class="alert error" *ngIf="error" role="alert">{{error}}</p><p class="alert success" *ngIf="notice" role="status">{{notice}}</p><nav><button [class.active]="tab==='timesheets'" (click)="tab='timesheets'">Timesheets</button><button [class.active]="tab==='leave'" (click)="tab='leave'">Leave</button><button [class.active]="tab==='reports'" (click)="tab='reports'">Attendance reports</button></nav>
-<ng-container *ngIf="tab==='timesheets'"><form class="panel fields" (ngSubmit)="create()"><h2>Create weekly timesheet</h2><label>Staffing assignment ID<input name="assignment" type="number" min="1" required [(ngModel)]="createForm.assignment_id"></label><label>Week starting (Monday)<input name="week" type="date" required [(ngModel)]="createForm.week_start"></label><button class="primary" type="submit">Create</button></form><div class="panel"><h2>Timesheets</h2><button class="record" *ngFor="let s of sheets" (click)="select(s)"><strong>Assignment #{{s.assignment_id}} · {{s.week_start}}</strong><span>{{s.status}} · {{s.total_hours}}h total · {{s.overtime_hours}}h overtime</span></button></div><section class="panel" *ngIf="selected"><h2>Timesheet #{{selected.id}}</h2><p>{{selected.status}} · Regular {{selected.regular_hours}}h · Overtime {{selected.overtime_hours}}h · Billable {{selected.billable_hours}}h</p><form class="fields" *ngIf="selected.status==='Draft'||selected.status==='Rejected'" (ngSubmit)="saveEntry()"><label>Work date<input type="date" name="date" [(ngModel)]="entry.work_date" required></label><label>Regular hours<input type="number" min="0" max="24" step="0.5" name="regular" [(ngModel)]="entry.regular_hours"></label><label>Overtime hours<input type="number" min="0" max="24" step="0.5" name="overtime" [(ngModel)]="entry.overtime_hours"></label><label>Notes<input name="notes" [(ngModel)]="entry.notes"></label><label><input type="checkbox" name="billable" [(ngModel)]="entry.billable"> Billable</label><button class="primary" type="submit">Save day</button><button type="button" (click)="submit()">Submit for approval</button></form><article class="line" *ngFor="let e of entries"><span>{{e.work_date}}</span><span>Regular {{e.regular_hours}}h · OT {{e.overtime_hours}}h · {{e.billable?'Billable':'Non-billable'}}</span></article><div *ngIf="selected.status==='Submitted'" class="actions"><label>Reviewer<input [(ngModel)]="reviewer" placeholder="Client approver name"></label><label>Rejection reason<input [(ngModel)]="reason"></label><button (click)="review('Approved')">Approve</button><button (click)="review('Rejected')">Reject</button></div></section></ng-container>
-<ng-container *ngIf="tab==='leave'"><form class="panel fields" (ngSubmit)="requestLeave()"><h2>New leave request</h2><label>Assignment ID<input type="number" name="assignment" [(ngModel)]="leaveForm.assignment_id" required></label><label>Leave type<select name="type" [(ngModel)]="leaveForm.leave_type"><option>Annual</option><option>Sick</option><option>Unpaid</option><option>Other</option></select></label><label>From<input type="date" name="start" [(ngModel)]="leaveForm.start_date" required></label><label>To<input type="date" name="end" [(ngModel)]="leaveForm.end_date" required></label><label>Reason<input name="reason" [(ngModel)]="leaveForm.reason"></label><button class="primary" type="submit">Request leave</button></form><div class="panel"><h2>Leave requests</h2><label>Reviewer<input [(ngModel)]="reviewer"></label><article class="line" *ngFor="let l of leaves"><div><strong>Assignment #{{l.assignment_id}}</strong><p>{{l.leave_type}} · {{l.start_date}} to {{l.end_date}} · {{l.status}}</p></div><div *ngIf="l.status==='Pending'"><button (click)="reviewLeave(l,'Approved')">Approve</button><button (click)="reviewLeave(l,'Rejected')">Reject</button></div></article></div></ng-container>
-<section *ngIf="tab==='reports'" class="panel"><h2>Approved attendance report</h2><div class="fields"><label>From<input type="date" [(ngModel)]="reportForm.start"></label><label>To<input type="date" [(ngModel)]="reportForm.end"></label><button class="primary" (click)="loadReport()">Generate report</button></div><article class="line" *ngFor="let row of report"><strong>Assignment #{{row['assignment_id']}}</strong><span>{{row['days_worked']}} days · {{row['regular_hours']}} regular h · {{row['overtime_hours']}} OT h · {{row['billable_hours']}} billable h</span></article><p *ngIf="!report.length">No approved attendance results loaded.</p></section></section>
+
+<section class="workforce">
+
+  <a class="back-link" routerLink="/recruiter">
+    ← Recruiter dashboard
+  </a>
+
+  <header class="page-header">
+    <div>
+      <small class="eyebrow">TECHBANK GLOBAL · WORKFORCE OPERATIONS</small>
+      <h1>Timesheets &amp; Attendance</h1>
+      <p>Weekly hours, overtime, leave approvals and attendance reports.</p>
+    </div>
+
+    <button
+      type="button"
+      (click)="refresh()"
+      [disabled]="loading">
+      ↻ {{ loading ? 'Refreshing…' : 'Refresh' }}
+    </button>
+  </header>
+
+  <p class="alert error" *ngIf="error" role="alert">
+    {{ error }}
+  </p>
+
+  <p class="alert success" *ngIf="notice" role="status">
+    {{ notice }}
+  </p>
+
+  <p class="alert working" *ngIf="busy || reportLoading" role="status">
+    Working…
+  </p>
+
+  <nav class="tabs" aria-label="Workforce sections">
+
+    <button
+      type="button"
+      [class.active]="tab === 'timesheets'"
+      [attr.aria-current]="tab === 'timesheets' ? 'page' : null"
+      (click)="setTab('timesheets')">
+      Timesheets
+    </button>
+
+    <button
+      type="button"
+      [class.active]="tab === 'leave'"
+      [attr.aria-current]="tab === 'leave' ? 'page' : null"
+      (click)="setTab('leave')">
+      Leave
+    </button>
+
+    <button
+      type="button"
+      [class.active]="tab === 'reports'"
+      [attr.aria-current]="tab === 'reports' ? 'page' : null"
+      (click)="setTab('reports')">
+      Attendance reports
+    </button>
+
+  </nav>
+
+  <!-- TIMESHEETS -->
+  <ng-container *ngIf="tab === 'timesheets'">
+
+    <form
+      class="panel fields create-form"
+      (ngSubmit)="create()">
+
+      <h2>Create weekly timesheet</h2>
+
+      <label>
+        Staffing assignment ID
+        <input
+          name="assignment"
+          type="number"
+          min="1"
+          step="1"
+          required
+          [(ngModel)]="createForm.assignment_id">
+      </label>
+
+      <label>
+        Week starting (Monday)
+        <input
+          name="week"
+          type="date"
+          required
+          [(ngModel)]="createForm.week_start">
+      </label>
+
+      <button
+        class="primary"
+        type="submit"
+        [disabled]="busy">
+        {{ busy ? 'Creating…' : 'Create timesheet' }}
+      </button>
+
+    </form>
+
+    <!-- Timesheet list -->
+    <div class="panel">
+
+      <h2>Timesheets</h2>
+
+      <p *ngIf="loading && !sheets.length">
+        Loading timesheets…
+      </p>
+
+      <button
+        type="button"
+        class="record"
+        *ngFor="let s of sheets"
+        [class.selected]="selected?.id === s.id"
+        [attr.aria-pressed]="selected?.id === s.id"
+        (click)="select(s)">
+
+        <strong>
+          Assignment #{{ s.assignment_id }}
+          · {{ s.week_start | date:'mediumDate' }}
+        </strong>
+
+        <span>
+          {{ s.status }}
+          · {{ s.total_hours }}h total
+          · {{ s.overtime_hours }}h overtime
+        </span>
+
+      </button>
+
+      <p *ngIf="!loading && !sheets.length" class="empty">
+        No timesheets found.
+      </p>
+
+    </div>
+
+    <!-- Selected timesheet -->
+    <section class="panel" *ngIf="selected">
+
+      <div class="section-heading">
+        <div>
+          <small class="eyebrow">TIMESHEET #{{ selected.id }}</small>
+          <h2>Timesheet details</h2>
+        </div>
+
+        <span class="status">
+          {{ selected.status }}
+        </span>
+      </div>
+
+      <div class="metrics">
+
+        <div class="metric">
+          <small>Regular hours</small>
+          <strong>{{ selected.regular_hours }}h</strong>
+        </div>
+
+        <div class="metric">
+          <small>Overtime hours</small>
+          <strong>{{ selected.overtime_hours }}h</strong>
+        </div>
+
+        <div class="metric">
+          <small>Billable hours</small>
+          <strong>{{ selected.billable_hours }}h</strong>
+        </div>
+
+        <div class="metric">
+          <small>Total hours</small>
+          <strong>{{ selected.total_hours }}h</strong>
+        </div>
+
+      </div>
+
+      <!-- Daily entry form -->
+      <form
+        class="fields entry-form"
+        *ngIf="canEditSelected()"
+        (ngSubmit)="saveEntry()">
+
+        <h3>Add or update daily hours</h3>
+
+        <label>
+          Work date
+          <input
+            type="date"
+            name="date"
+            [(ngModel)]="entry.work_date"
+            required>
+        </label>
+
+        <label>
+          Regular hours
+          <input
+            type="number"
+            min="0"
+            max="24"
+            step="0.5"
+            name="regular"
+            [(ngModel)]="entry.regular_hours"
+            required>
+        </label>
+
+        <label>
+          Overtime hours
+          <input
+            type="number"
+            min="0"
+            max="24"
+            step="0.5"
+            name="overtime"
+            [(ngModel)]="entry.overtime_hours"
+            required>
+        </label>
+
+        <label>
+          Notes
+          <input
+            name="notes"
+            maxlength="1000"
+            [(ngModel)]="entry.notes"
+            placeholder="Work completed or additional details">
+        </label>
+
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            name="billable"
+            [(ngModel)]="entry.billable">
+          Billable hours
+        </label>
+
+        <div class="form-actions">
+          <button
+            class="primary"
+            type="submit"
+            [disabled]="busy">
+            Save day
+          </button>
+
+          <button
+            type="button"
+            (click)="submit()"
+            [disabled]="busy || !entries.length">
+            Submit for approval
+          </button>
+        </div>
+
+      </form>
+
+      <!-- Daily entries -->
+      <div class="content-section">
+
+        <h3>Daily entries</h3>
+
+        <article class="line" *ngFor="let e of entries">
+
+          <div>
+            <strong>{{ e.work_date | date:'mediumDate' }}</strong>
+            <small>{{ e.notes || 'No notes' }}</small>
+          </div>
+
+          <span>
+            Regular {{ e.regular_hours }}h
+            · OT {{ e.overtime_hours }}h
+            · {{ e.billable ? 'Billable' : 'Non-billable' }}
+          </span>
+
+        </article>
+
+        <p *ngIf="!entries.length" class="empty">
+          No daily entries available.
+        </p>
+
+      </div>
+
+      <!-- Timesheet review -->
+      <div
+        *ngIf="selected.status.toLowerCase() === 'submitted'"
+        class="review-section">
+
+        <h3>Timesheet review</h3>
+
+        <div class="fields">
+
+          <label>
+            Reviewer
+            <input
+              name="reviewer"
+              [(ngModel)]="reviewer"
+              placeholder="Reviewer name"
+              required>
+          </label>
+
+          <label>
+            Rejection reason
+            <input
+              name="reason"
+              [(ngModel)]="reason"
+              placeholder="Required when rejecting">
+          </label>
+
+        </div>
+
+        <div class="form-actions">
+
+          <button
+            type="button"
+            class="approve"
+            (click)="review('Approved')"
+            [disabled]="busy">
+            Approve
+          </button>
+
+          <button
+            type="button"
+            class="danger"
+            (click)="review('Rejected')"
+            [disabled]="busy">
+            Reject
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </ng-container>
+
+  <!-- LEAVE -->
+  <ng-container *ngIf="tab === 'leave'">
+
+    <form
+      class="panel fields"
+      (ngSubmit)="requestLeave()">
+
+      <h2>New leave request</h2>
+
+      <label>
+        Assignment ID
+        <input
+          type="number"
+          min="1"
+          step="1"
+          name="assignment"
+          [(ngModel)]="leaveForm.assignment_id"
+          required>
+      </label>
+
+      <label>
+        Leave type
+        <select
+          name="type"
+          [(ngModel)]="leaveForm.leave_type">
+
+          <option *ngFor="let type of leaveTypes" [ngValue]="type">
+            {{ type }}
+          </option>
+
+        </select>
+      </label>
+
+      <label>
+        From
+        <input
+          type="date"
+          name="start"
+          [(ngModel)]="leaveForm.start_date"
+          required>
+      </label>
+
+      <label>
+        To
+        <input
+          type="date"
+          name="end"
+          [(ngModel)]="leaveForm.end_date"
+          required>
+      </label>
+
+      <label class="full-width">
+        Reason
+        <textarea
+          name="reason"
+          rows="3"
+          maxlength="1000"
+          [(ngModel)]="leaveForm.reason">
+        </textarea>
+      </label>
+
+      <button
+        class="primary"
+        type="submit"
+        [disabled]="busy">
+        {{ busy ? 'Submitting…' : 'Request leave' }}
+      </button>
+
+    </form>
+
+    <div class="panel">
+
+      <h2>Leave requests</h2>
+
+      <label class="reviewer-field">
+        Reviewer
+        <input
+          name="leaveReviewer"
+          [(ngModel)]="reviewer"
+          placeholder="Reviewer name">
+      </label>
+
+      <article class="line" *ngFor="let l of leaves">
+
+        <div>
+          <strong>Assignment #{{ l.assignment_id }}</strong>
+
+          <p>
+            {{ l.leave_type }}
+            · {{ l.start_date | date:'mediumDate' }}
+            to {{ l.end_date | date:'mediumDate' }}
+          </p>
+
+          <small>{{ l.reason || 'No reason provided' }}</small>
+
+          <span class="status">{{ l.status }}</span>
+        </div>
+
+        <div
+          *ngIf="l.status.toLowerCase() === 'pending'"
+          class="form-actions">
+
+          <button
+            type="button"
+            class="approve"
+            (click)="reviewLeave(l, 'Approved')"
+            [disabled]="busy">
+            Approve
+          </button>
+
+          <button
+            type="button"
+            class="danger"
+            (click)="reviewLeave(l, 'Rejected')"
+            [disabled]="busy">
+            Reject
+          </button>
+
+        </div>
+
+      </article>
+
+      <p *ngIf="!leaves.length" class="empty">
+        No leave requests found.
+      </p>
+
+    </div>
+
+  </ng-container>
+
+  <!-- REPORTS -->
+  <section *ngIf="tab === 'reports'" class="panel">
+
+    <h2>Approved attendance report</h2>
+
+    <div class="fields report-filters">
+
+      <label>
+        From
+        <input
+          type="date"
+          name="reportStart"
+          [(ngModel)]="reportForm.start">
+      </label>
+
+      <label>
+        To
+        <input
+          type="date"
+          name="reportEnd"
+          [(ngModel)]="reportForm.end">
+      </label>
+
+      <button
+        type="button"
+        class="primary"
+        (click)="loadReport()"
+        [disabled]="reportLoading">
+        {{ reportLoading ? 'Generating…' : 'Generate report' }}
+      </button>
+
+    </div>
+
+    <div class="content-section">
+
+      <article class="line" *ngFor="let row of report">
+
+        <strong>
+          Assignment #{{ row.assignment_id }}
+        </strong>
+
+        <span>
+          {{ row.days_worked }} days
+          · {{ row.regular_hours }} regular h
+          · {{ row.overtime_hours }} OT h
+          · {{ row.billable_hours }} billable h
+        </span>
+
+      </article>
+
+      <p *ngIf="!reportLoading && !report.length" class="empty">
+        No approved attendance results loaded.
+      </p>
+
+    </div>
+
+  </section>
+
+</section>

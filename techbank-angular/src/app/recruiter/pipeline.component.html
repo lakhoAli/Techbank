@@ -1,1 +1,230 @@
-<section class="manage"><a routerLink="/recruiter">← Recruiter dashboard</a><h1>Recruitment Pipeline</h1><p>Drag cards between stages or use the stage dropdown. Changes are saved to FastAPI.</p><p class="error" role="alert">{{error}}</p><p class="success" role="status">{{message}}</p><form class="panel" (ngSubmit)="create()"><h2>Add candidate to pipeline</h2><div class="actions"><select name="candidate" [(ngModel)]="form.candidate_id" required><option [ngValue]="0">Choose candidate</option><option *ngFor="let c of candidates" [ngValue]="c.id">{{c.name}}</option></select><select name="vacancy" [(ngModel)]="form.vacancy_id" required><option [ngValue]="0">Choose vacancy</option><option *ngFor="let v of vacancies" [ngValue]="v.id">{{v.title}}</option></select><button class="primary" type="submit">Add</button></div></form><div class="board"><div class="column" *ngFor="let stage of stages" [class.drag-target]="dragOverStage===stage" (dragover)="dragOver($event,stage)" (dragleave)="dragOverStage=''" (drop)="drop($event,stage)"><h2>{{stage}} <small>{{byStage(stage).length}}</small></h2><article class="ticket" *ngFor="let entry of byStage(stage)" draggable="true" (dragstart)="dragStart($event,entry)" (dragend)="dragEnd()"><strong>{{entry.candidate_name}}</strong><p>{{entry.vacancy_title}}</p><small *ngIf="entry.match_score!==null">Match: {{entry.match_score}}</small><label>Stage<select [ngModel]="entry.stage" (ngModelChange)="move(entry,$event)"><option *ngFor="let s of stages" [value]="s">{{s}}</option></select></label><label>Interview date<input type="datetime-local" [value]="entry.interview_date?.slice(0,16)||''" (change)="schedule(entry,$event)"></label><button class="danger" (click)="remove(entry)">Remove</button></article></div></div></section>
+
+<section class="manage pipeline-page">
+  <a class="back-link" routerLink="/recruiter">
+    ← Recruiter dashboard
+  </a>
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">TECHBANK GLOBAL · RECRUITMENT OPERATIONS</span>
+      <h1>Recruitment Pipeline</h1>
+      <p>
+        Track candidates through every recruitment stage. Drag cards between
+        columns or use the stage selector.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="secondary"
+      (click)="load()"
+      [disabled]="loadingPipeline">
+      ↻ Refresh
+    </button>
+  </header>
+
+  <p class="alert error" *ngIf="error" role="alert">
+    {{ error }}
+  </p>
+
+  <p class="alert success" *ngIf="message" role="status">
+    {{ message }}
+  </p>
+
+  <!-- Add candidate -->
+  <form class="panel create-panel" (ngSubmit)="create()">
+    <div class="panel-heading">
+      <div>
+        <span class="section-label">NEW PIPELINE ENTRY</span>
+        <h2>Add candidate to pipeline</h2>
+        <p>Connect a candidate with an open recruitment vacancy.</p>
+      </div>
+    </div>
+
+    <div class="create-fields">
+      <label>
+        Candidate
+        <select
+          name="candidate"
+          [(ngModel)]="form.candidate_id"
+          required
+          [disabled]="loadingCandidates">
+          <option [ngValue]="0">Choose candidate</option>
+
+          <option
+            *ngFor="let candidate of availableCandidates"
+            [ngValue]="candidate.id">
+            {{ candidate.name }}
+          </option>
+        </select>
+      </label>
+
+      <label>
+        Vacancy
+        <select
+          name="vacancy"
+          [(ngModel)]="form.vacancy_id"
+          required
+          [disabled]="loadingVacancies">
+          <option [ngValue]="0">Choose vacancy</option>
+
+          <option *ngFor="let vacancy of vacancies" [ngValue]="vacancy.id">
+            {{ vacancy.title }}
+          </option>
+        </select>
+      </label>
+
+      <label>
+        Initial stage
+        <select name="stage" [(ngModel)]="form.stage" required>
+          <option *ngFor="let stage of stages" [value]="stage">
+            {{ stage }}
+          </option>
+        </select>
+      </label>
+
+      <label class="notes-field">
+        Notes
+        <input
+          type="text"
+          name="notes"
+          maxlength="1000"
+          [(ngModel)]="form.notes"
+          placeholder="Optional recruiter notes">
+      </label>
+
+      <div class="form-actions">
+        <button
+          class="primary"
+          type="submit"
+          [disabled]="creating || loadingCandidates || loadingVacancies">
+          {{ creating ? 'Adding candidate...' : '+ Add to pipeline' }}
+        </button>
+      </div>
+    </div>
+
+    <p class="muted" *ngIf="loadingCandidates || loadingVacancies">
+      Loading candidates and vacancies...
+    </p>
+
+    <p class="muted"
+      *ngIf="!loadingCandidates && !candidates.length">
+      No candidates are available. Add a candidate first.
+    </p>
+
+    <p class="muted"
+      *ngIf="!loadingVacancies && !vacancies.length">
+      No vacancies are available. Create a vacancy first.
+    </p>
+  </form>
+
+  <!-- Pipeline board -->
+  <section class="pipeline-section">
+    <div class="board-heading">
+      <div>
+        <span class="section-label">CANDIDATE PROGRESS</span>
+        <h2>Pipeline board</h2>
+      </div>
+
+      <span class="total-count">
+        {{ entries.length }} pipeline entries
+      </span>
+    </div>
+
+    <p class="muted" *ngIf="loadingPipeline">
+      Loading recruitment pipeline...
+    </p>
+
+    <div class="board-wrapper" *ngIf="!loadingPipeline">
+      <div class="board">
+
+        <div
+          class="column"
+          *ngFor="let stage of stages"
+          [class.drag-target]="dragOverStage === stage"
+          (dragover)="dragOver($event, stage)"
+          (dragleave)="dragOverStage = ''"
+          (drop)="drop($event, stage)">
+
+          <div class="column-heading">
+            <h3>{{ stage }}</h3>
+            <span class="stage-count">{{ byStage(stage).length }}</span>
+          </div>
+
+          <div class="column-content">
+            <article
+              class="ticket"
+              *ngFor="let entry of byStage(stage)"
+              [class.ticket-busy]="isEntryBusy(entry.id)"
+              [class.ticket-dragging]="draggedId === entry.id"
+              [attr.draggable]="!isEntryBusy(entry.id)"
+              (dragstart)="dragStart($event, entry)"
+              (dragend)="dragEnd()">
+
+              <div class="ticket-header">
+                <div>
+                  <strong>{{ candidateName(entry) }}</strong>
+                  <p>{{ vacancyTitle(entry) }}</p>
+                </div>
+
+                <span class="ticket-id">#{{ entry.id }}</span>
+              </div>
+
+              <div class="match-score" *ngIf="entry.match_score != null">
+                <span>Match score</span>
+                <strong>{{ entry.match_score }}%</strong>
+              </div>
+
+              <label>
+                Recruitment stage
+                <select
+                  [ngModel]="entry.stage"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="move(entry, $event)"
+                  [disabled]="isEntryBusy(entry.id)">
+                  <option *ngFor="let s of stages" [value]="s">
+                    {{ s }}
+                  </option>
+                </select>
+              </label>
+
+              <label>
+                Interview date
+                <input
+                  type="datetime-local"
+                  [value]="entry.interview_date?.slice(0, 16) || ''"
+                  (change)="schedule(entry, $event)"
+                  [disabled]="isEntryBusy(entry.id)">
+              </label>
+
+              <div class="ticket-footer">
+                <span class="saving" *ngIf="isEntryBusy(entry.id)">
+                  Saving...
+                </span>
+
+                <button
+                  type="button"
+                  class="danger"
+                  (click)="remove(entry)"
+                  [disabled]="isEntryBusy(entry.id)">
+                  Remove
+                </button>
+              </div>
+            </article>
+
+            <div class="column-empty" *ngIf="!byStage(stage).length">
+              <span>No candidates</span>
+              <small>Drop a candidate here</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="empty-board"
+      *ngIf="!loadingPipeline && !entries.length">
+      <strong>Your recruitment pipeline is empty</strong>
+      <p>Add a candidate above to start tracking recruitment progress.</p>
+    </div>
+  </section>
+</section>

@@ -1,1 +1,360 @@
-<section class="onboarding"><a [routerLink]="recruiter?'/recruiter':'/candidate'">← Back to dashboard</a><header><div><span class="eyebrow">TECHBANK GLOBAL · HIRING OPERATIONS</span><h1>Candidate Onboarding</h1><p>Offer acceptance, verification, joining checklists and document review.</p></div><button (click)="refresh()">↻ Refresh</button></header><p *ngIf="error" class="alert error" role="alert">{{error}}</p><p *ngIf="notice" class="alert success" role="status">{{notice}}</p><p *ngIf="busy" class="alert">Working…</p><form class="panel fields" *ngIf="recruiter" (ngSubmit)="create()"><h2>Start onboarding</h2><label>Candidate ID<input type="number" min="1" name="candidate" [(ngModel)]="form.candidate_id" required></label><label>Job title<input name="title" [(ngModel)]="form.job_title" required></label><label>Client<input name="client" [(ngModel)]="form.client_name"></label><label>Joining date<input type="date" name="date" [(ngModel)]="form.joining_date"></label><button class="primary" type="submit">Create onboarding</button></form><div class="layout"><aside class="panel"><h2>{{recruiter?'Onboarding records':'My onboarding'}}</h2><button class="record-link" *ngFor="let r of records" [class.selected]="selected?.id===r.id" (click)="choose(r)"><strong>{{r.job_title}}</strong><small>{{r.client_name}} · Offer: {{r.offer_status}}</small></button><p *ngIf="!records.length">No onboarding records found.</p></aside><div class="panel" *ngIf="selected;else empty"><h2>{{selected.job_title}}</h2><p>{{selected.client_name}} · Candidate #{{selected.candidate_id}}</p><div class="badges"><span>Offer: {{selected.offer_status}}</span><span>Verification: {{selected.verification_status}}</span><span>Joining: {{selected.joining_status}}</span></div><div *ngIf="!recruiter&&selected.offer_status==='Pending'" class="actions"><button class="primary" (click)="decide('Accepted')">Accept offer</button><button (click)="decide('Declined')">Decline offer</button></div><div *ngIf="recruiter" class="fields"><label>Verification<select [ngModel]="selected.verification_status" (ngModelChange)="update({verification_status:$event})"><option *ngFor="let s of ['Not Started','In Progress','Verified','Needs Review','Failed']">{{s}}</option></select></label><label>Joining status<select [ngModel]="selected.joining_status" (ngModelChange)="update({joining_status:$event})"><option *ngFor="let s of ['Not Confirmed','Confirmed','Joined','No Show']">{{s}}</option></select></label></div><h3>Joining checklist</h3><form *ngIf="recruiter" class="actions" (ngSubmit)="addTask()"><input name="task" [(ngModel)]="task.title" placeholder="Task title" required><input name="due" type="date" [(ngModel)]="task.due_date"><button type="submit">Add task</button></form><article class="row" *ngFor="let t of tasks"><div><strong>{{t.title}}</strong><small>Due: {{t.due_date||'Not set'}}</small></div><select *ngIf="recruiter" [ngModel]="t.status" (ngModelChange)="updateTask(t,$event)"><option *ngFor="let s of ['Pending','In Progress','Completed']">{{s}}</option></select><span *ngIf="!recruiter">{{t.status}}</span></article><h3>Documents</h3><label class="upload">Upload PDF, PNG or JPEG (max 5 MB)<input type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="upload($event)"></label><article class="row" *ngFor="let d of documents"><div><strong>{{d.original_name}}</strong><small>{{d.review_status}} · {{d.size}} bytes</small></div><div *ngIf="recruiter" class="actions"><button (click)="download(d)">Download</button><button (click)="review(d,'Approved')">Approve</button><button (click)="review(d,'Rejected')">Reject</button></div></article><div *ngIf="recruiter"><h3>Activity history</h3><article class="row" *ngFor="let e of events"><span>{{e['event']}}</span><small>{{e['created_at']}}</small></article></div></div><ng-template #empty><div class="panel empty"><h2>Select an onboarding record</h2><p>Choose a record to view tasks and documents.</p></div></ng-template></div></section>
+
+<section class="onboarding">
+
+  <a class="back-link" [routerLink]="recruiter ? '/recruiter' : '/candidate'">
+    ← Back to dashboard
+  </a>
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">TECHBANK GLOBAL · HIRING OPERATIONS</span>
+      <h1>Candidate Onboarding</h1>
+      <p>
+        Offer acceptance, verification, joining checklists and document review.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="refresh()"
+      [disabled]="loading">
+      ↻ {{ loading ? 'Refreshing…' : 'Refresh' }}
+    </button>
+  </header>
+
+  <p *ngIf="error" class="alert error" role="alert">
+    {{ error }}
+  </p>
+
+  <p *ngIf="notice" class="alert success" role="status">
+    {{ notice }}
+  </p>
+
+  <p *ngIf="busy || taskBusy || documentBusy" class="alert working" role="status">
+    Working…
+  </p>
+
+  <!-- Create onboarding -->
+  <form
+    class="panel fields create-form"
+    *ngIf="recruiter"
+    (ngSubmit)="create()">
+
+    <h2>Start onboarding</h2>
+
+    <label>
+      Candidate ID
+      <input
+        type="number"
+        min="1"
+        name="candidate"
+        [(ngModel)]="form.candidate_id"
+        required>
+    </label>
+
+    <label>
+      Job title
+      <input
+        name="title"
+        maxlength="200"
+        [(ngModel)]="form.job_title"
+        required>
+    </label>
+
+    <label>
+      Client
+      <input
+        name="client"
+        maxlength="200"
+        [(ngModel)]="form.client_name">
+    </label>
+
+    <label>
+      Joining date
+      <input
+        type="date"
+        name="date"
+        [(ngModel)]="form.joining_date">
+    </label>
+
+    <label class="full-width">
+      Notes
+      <textarea
+        name="notes"
+        rows="3"
+        maxlength="2000"
+        [(ngModel)]="form.notes">
+      </textarea>
+    </label>
+
+    <button
+      class="primary"
+      type="submit"
+      [disabled]="busy">
+      {{ busy ? 'Creating…' : 'Create onboarding' }}
+    </button>
+  </form>
+
+  <div class="layout">
+
+    <!-- Onboarding records -->
+    <aside class="panel records-panel">
+
+      <h2>{{ recruiter ? 'Onboarding records' : 'My onboarding' }}</h2>
+
+      <p *ngIf="loading && !records.length">
+        Loading onboarding records…
+      </p>
+
+      <button
+        type="button"
+        class="record-link"
+        *ngFor="let r of records"
+        [class.selected]="selected?.id === r.id"
+        [attr.aria-pressed]="selected?.id === r.id"
+        (click)="choose(r)">
+
+        <strong>{{ r.job_title }}</strong>
+
+        <small>
+          {{ r.client_name || 'Client not specified' }}
+        </small>
+
+        <small>
+          Offer: {{ r.offer_status }}
+        </small>
+      </button>
+
+      <p *ngIf="!loading && !records.length" class="empty-text">
+        No onboarding records found.
+      </p>
+
+    </aside>
+
+    <!-- Selected onboarding -->
+    <div class="panel details-panel" *ngIf="selected; else empty">
+
+      <div class="record-heading">
+        <div>
+          <span class="eyebrow">ONBOARDING RECORD #{{ selected.id }}</span>
+          <h2>{{ selected.job_title }}</h2>
+          <p>
+            {{ selected.client_name || 'Client not specified' }}
+            · Candidate #{{ selected.candidate_id }}
+          </p>
+          <p *ngIf="selected.joining_date">
+            Joining date: {{ selected.joining_date | date:'mediumDate' }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Status -->
+      <div class="badges">
+        <span>Offer: {{ selected.offer_status }}</span>
+        <span>Verification: {{ selected.verification_status }}</span>
+        <span>Joining: {{ selected.joining_status }}</span>
+      </div>
+
+      <!-- Candidate offer decision -->
+      <div *ngIf="canDecideOffer" class="actions offer-actions">
+        <button
+          type="button"
+          class="primary"
+          (click)="decide('Accepted')"
+          [disabled]="busy">
+          Accept offer
+        </button>
+
+        <button
+          type="button"
+          class="danger"
+          (click)="decide('Declined')"
+          [disabled]="busy">
+          Decline offer
+        </button>
+      </div>
+
+      <!-- Recruiter status management -->
+      <section *ngIf="recruiter" class="status-management">
+
+        <h3>Onboarding status</h3>
+
+        <div class="fields">
+
+          <label>
+            Verification status
+            <select
+              [ngModel]="selected.verification_status"
+              [disabled]="busy"
+              (ngModelChange)="update({verification_status: $event})">
+
+              <option *ngFor="let s of verificationStatuses" [ngValue]="s">
+                {{ s }}
+              </option>
+            </select>
+          </label>
+
+          <label>
+            Joining status
+            <select
+              [ngModel]="selected.joining_status"
+              [disabled]="busy"
+              (ngModelChange)="update({joining_status: $event})">
+
+              <option *ngFor="let s of joiningStatuses" [ngValue]="s">
+                {{ s }}
+              </option>
+            </select>
+          </label>
+
+        </div>
+      </section>
+
+      <!-- Checklist -->
+      <section class="content-section">
+
+        <h3>Joining checklist</h3>
+
+        <form
+          *ngIf="recruiter"
+          class="actions task-form"
+          (ngSubmit)="addTask()">
+
+          <input
+            name="task"
+            maxlength="200"
+            [(ngModel)]="task.title"
+            placeholder="Task title"
+            required>
+
+          <input
+            name="due"
+            type="date"
+            [(ngModel)]="task.due_date">
+
+          <button type="submit" [disabled]="taskBusy">
+            {{ taskBusy ? 'Adding…' : 'Add task' }}
+          </button>
+        </form>
+
+        <article class="row" *ngFor="let t of tasks">
+
+          <div>
+            <strong>{{ t.title }}</strong>
+            <small>Due: {{ t.due_date || 'Not set' }}</small>
+          </div>
+
+          <select
+            *ngIf="recruiter"
+            [ngModel]="t.status"
+            [disabled]="taskBusy"
+            (ngModelChange)="updateTask(t, $event)">
+
+            <option *ngFor="let s of taskStatuses" [ngValue]="s">
+              {{ s }}
+            </option>
+          </select>
+
+          <span *ngIf="!recruiter" class="task-status">
+            {{ t.status }}
+          </span>
+
+        </article>
+
+        <p *ngIf="!tasks.length" class="empty-text">
+          No checklist tasks available.
+        </p>
+
+      </section>
+
+      <!-- Documents -->
+      <section class="content-section">
+
+        <h3>Documents</h3>
+
+        <label class="upload">
+          <strong>Upload a document</strong>
+          <small>PDF, PNG or JPEG · Maximum 5 MB</small>
+
+          <input
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            [disabled]="documentBusy"
+            (change)="upload($event)">
+        </label>
+
+        <article class="row document-row" *ngFor="let d of documents">
+
+          <div class="document-info">
+            <strong>{{ d.original_name }}</strong>
+            <small>
+              {{ d.review_status }} · {{ d.size | number }} bytes
+            </small>
+          </div>
+
+          <div *ngIf="recruiter" class="actions document-actions">
+
+            <button
+              type="button"
+              (click)="download(d)"
+              [disabled]="documentBusy">
+              Download
+            </button>
+
+            <button
+              type="button"
+              class="approve"
+              (click)="review(d, 'Approved')"
+              [disabled]="documentBusy">
+              Approve
+            </button>
+
+            <button
+              type="button"
+              class="danger"
+              (click)="review(d, 'Rejected')"
+              [disabled]="documentBusy">
+              Reject
+            </button>
+
+          </div>
+
+        </article>
+
+        <p *ngIf="!documents.length" class="empty-text">
+          No documents uploaded yet.
+        </p>
+
+      </section>
+
+      <!-- Activity history -->
+      <section *ngIf="recruiter" class="content-section">
+
+        <h3>Activity history</h3>
+
+        <article class="row" *ngFor="let e of events">
+          <div>
+            <strong>{{ e['event'] || 'Activity' }}</strong>
+            <small>
+              {{ e['created_at'] ? (e['created_at'] | date:'medium') : 'Date unavailable' }}
+            </small>
+          </div>
+        </article>
+
+        <p *ngIf="!events.length" class="empty-text">
+          No activity history available.
+        </p>
+
+      </section>
+
+    </div>
+
+    <ng-template #empty>
+      <div class="panel empty">
+        <h2>Select an onboarding record</h2>
+        <p>Choose a record to view tasks and documents.</p>
+      </div>
+    </ng-template>
+
+  </div>
+</section>

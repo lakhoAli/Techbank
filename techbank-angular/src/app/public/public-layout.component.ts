@@ -15,39 +15,34 @@ import { PublicFooterComponent } from './public-footer.component';
   ],
 
   template: `
+    <div class="p8-public-layout">
 
-    <!-- Accessibility: Skip Navigation -->
-    <a
-      class="skip-link"
-      href="#main-content">
-      Skip to content
-    </a>
+      <!-- ACCESSIBILITY -->
+      <a
+        class="p8-skip-link"
+        href="#main-content"
+      >
+        Skip to main content
+      </a>
 
-    <!-- =====================================
-         PUBLIC WEBSITE HEADER
-         ===================================== -->
+      <!-- PUBLIC HEADER -->
+      <tb-public-header></tb-public-header>
 
-    <tb-public-header></tb-public-header>
+      <!-- MAIN CONTENT -->
+      <main
+        id="main-content"
+        class="p8-public-main"
+        tabindex="-1"
+      >
+        <router-outlet></router-outlet>
+      </main>
 
-    <!-- =====================================
-         PUBLIC WEBSITE CONTENT
-         ===================================== -->
+      <!-- PUBLIC FOOTER -->
+      <tb-public-footer></tb-public-footer>
 
-    <main
-      id="main-content"
-      class="public-main"
-      tabindex="-1">
+    </div>
+  `,
 
-      <router-outlet></router-outlet>
-
-    </main>
-
-    <!-- =====================================
-         PUBLIC WEBSITE FOOTER
-         ===================================== -->
-
-    <tb-public-footer></tb-public-footer>
-
-  `
+  styleUrls: ['./public-layout.component.css']
 })
 export class PublicLayoutComponent {}

@@ -1,1 +1,448 @@
-<section class="staffing"><a routerLink="/recruiter">← Recruiter dashboard</a><header><div><span class="eyebrow">TECHBANK GLOBAL · WORKFORCE OPERATIONS</span><h1>Staffing & Placements</h1><p>Manage permanent hires, contract staffing, consultant assignments and extensions.</p></div><button (click)="refresh()">↻ Refresh</button></header><p class="alert error" *ngIf="error" role="alert">{{error}}</p><p class="alert success" *ngIf="notice" role="status">{{notice}}</p><div class="metrics"><div *ngFor="let metric of overview | keyvalue"><small>{{metric.key.replace('_',' ') | titlecase}}</small><strong>{{metric.value}}</strong></div></div><nav><button [class.active]="tab==='placements'" (click)="tab='placements'">Placements</button><button [class.active]="tab==='assignments'" (click)="tab='assignments'">Assignments</button><button [class.active]="tab==='history'" (click)="tab='history'">History</button></nav><ng-container *ngIf="tab==='placements'"><form class="panel fields" (ngSubmit)="createPlacement()"><h2>Create placement</h2><label>Candidate ID<input type="number" min="1" name="candidate" [(ngModel)]="placement.candidate_id" required></label><label>Client ID<input type="number" min="1" name="client" [(ngModel)]="placement.client_id" required></label><label>Job title<input name="title" [(ngModel)]="placement.job_title" required></label><label>Placement type<select name="type" [(ngModel)]="placement.placement_type"><option>Permanent</option><option>Contract</option><option>Temporary</option><option>Staff Augmentation</option></select></label><label>Start date<input type="date" name="start" [(ngModel)]="placement.start_date" required></label><label>End date<input type="date" name="end" [(ngModel)]="placement.end_date"></label><label>Agreed rate<input type="number" min="0" name="rate" [(ngModel)]="placement.agreed_rate"></label><label>Currency<input name="currency" [(ngModel)]="placement.currency"></label><button class="primary" type="submit" [disabled]="busy">Create placement</button></form><div class="panel"><h2>Placement records</h2><article class="record" *ngFor="let p of placements"><div><strong>{{p.job_title}}</strong><p>Candidate #{{p.candidate_id}} · Client #{{p.client_id}} · {{p.placement_type}}</p><small>{{p.start_date}} → {{p.end_date||'Open ended'}} · {{p.currency}} {{p.agreed_rate}}</small></div><div><select [ngModel]="p.status" (ngModelChange)="setPlacementStatus(p,$event)"><option *ngFor="let status of ['Proposed','Confirmed','Active','Completed','Cancelled']">{{status}}</option></select><button (click)="loadHistory(p.id)">History</button></div></article><p *ngIf="!placements.length">No placements yet.</p></div></ng-container><ng-container *ngIf="tab==='assignments'"><form class="panel fields" (ngSubmit)="createAssignment()"><h2>Assign consultant</h2><label>Placement<select name="placement" [(ngModel)]="assignment.placement_id" required><option [ngValue]="0">Choose placement</option><option *ngFor="let p of placements" [ngValue]="p.id">#{{p.id}} {{p.job_title}}</option></select></label><label>Consultant name<input name="name" [(ngModel)]="assignment.consultant_name" required></label><label>Start date<input type="date" name="start" [(ngModel)]="assignment.assignment_start" required></label><label>End date<input type="date" name="end" [(ngModel)]="assignment.assignment_end"></label><button class="primary" type="submit">Create assignment</button></form><div class="panel"><h2>Assignments</h2><article class="record" *ngFor="let a of assignments"><div><strong>{{a.consultant_name}}</strong><p>Placement #{{a.placement_id}} · {{a.assignment_start}} to {{a.assignment_end||'Open ended'}}</p></div><select [ngModel]="a.status" (ngModelChange)="setAssignmentStatus(a,$event)"><option *ngFor="let s of ['Active','On Hold','Completed','Cancelled']">{{s}}</option></select></article></div><form class="panel fields" (ngSubmit)="extend()"><h2>Extend assignment</h2><label>Assignment<select name="assignment" [(ngModel)]="extension.assignment_id" required><option [ngValue]="0">Choose assignment</option><option *ngFor="let a of assignments" [ngValue]="a.id">#{{a.id}} {{a.consultant_name}}</option></select></label><label>New end date<input type="date" name="newEnd" [(ngModel)]="extension.new_end" required></label><label>Reason<input name="reason" [(ngModel)]="extension.reason"></label><button class="primary" type="submit">Extend contract</button></form></ng-container><section class="panel" *ngIf="tab==='history'"><h2>Placement history #{{selectedId}}</h2><article class="record" *ngFor="let h of history"><div><strong>{{h['event']}}</strong><p>{{h['details']}}</p><small>{{h['created_at']}}</small></div></article><p *ngIf="!history.length">Choose a placement and click History.</p></section></section>
+
+<section class="staffing">
+  <a class="back-link" routerLink="/recruiter">
+    ← Recruiter dashboard
+  </a>
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">TECHBANK GLOBAL · WORKFORCE OPERATIONS</span>
+      <h1>Staffing &amp; Placements</h1>
+      <p>
+        Manage permanent hires, contract staffing, consultant assignments
+        and extensions.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="secondary"
+      (click)="refresh()"
+      [disabled]="loadingPlacements || loadingAssignments || loadingOverview">
+      ↻ Refresh
+    </button>
+  </header>
+
+  <p class="alert error" *ngIf="error" role="alert">
+    {{ error }}
+  </p>
+
+  <p class="alert success" *ngIf="notice" role="status">
+    {{ notice }}
+  </p>
+
+  <!-- Overview -->
+  <section class="metrics" aria-label="Staffing overview">
+    <div class="metric-card" *ngFor="let metric of overview | keyvalue">
+      <small>{{ metric.key.replace('_', ' ') | titlecase }}</small>
+      <strong>{{ metric.value }}</strong>
+    </div>
+
+    <p class="muted" *ngIf="loadingOverview">Loading overview...</p>
+
+    <p class="muted" *ngIf="!loadingOverview && !objectKeys(overview).length">
+      No overview data available.
+    </p>
+  </section>
+
+  <!-- Navigation -->
+  <nav class="tabs" aria-label="Staffing sections">
+    <button
+      type="button"
+      [class.active]="tab === 'placements'"
+      [attr.aria-current]="tab === 'placements' ? 'page' : null"
+      (click)="tab = 'placements'">
+      Placements
+    </button>
+
+    <button
+      type="button"
+      [class.active]="tab === 'assignments'"
+      [attr.aria-current]="tab === 'assignments' ? 'page' : null"
+      (click)="tab = 'assignments'">
+      Assignments
+    </button>
+
+    <button
+      type="button"
+      [class.active]="tab === 'history'"
+      [attr.aria-current]="tab === 'history' ? 'page' : null"
+      (click)="tab = 'history'">
+      History
+    </button>
+  </nav>
+
+  <!-- Placements -->
+  <ng-container *ngIf="tab === 'placements'">
+
+    <form class="panel fields" (ngSubmit)="createPlacement()">
+      <div class="panel-heading">
+        <div>
+          <span class="section-label">NEW RECORD</span>
+          <h2>Create placement</h2>
+          <p>Register a candidate's placement with a client.</p>
+        </div>
+      </div>
+
+      <label>
+        Candidate ID
+        <input
+          type="number"
+          min="1"
+          step="1"
+          name="candidate"
+          [(ngModel)]="placement.candidate_id"
+          required>
+      </label>
+
+      <label>
+        Client ID
+        <input
+          type="number"
+          min="1"
+          step="1"
+          name="client"
+          [(ngModel)]="placement.client_id"
+          required>
+      </label>
+
+      <label>
+        Job title
+        <input
+          type="text"
+          maxlength="150"
+          name="title"
+          [(ngModel)]="placement.job_title"
+          required>
+      </label>
+
+      <label>
+        Placement type
+        <select name="type" [(ngModel)]="placement.placement_type">
+          <option value="Permanent">Permanent</option>
+          <option value="Contract">Contract</option>
+          <option value="Temporary">Temporary</option>
+          <option value="Staff Augmentation">Staff Augmentation</option>
+        </select>
+      </label>
+
+      <label>
+        Start date
+        <input
+          type="date"
+          name="start"
+          [(ngModel)]="placement.start_date"
+          required>
+      </label>
+
+      <label>
+        End date
+        <input
+          type="date"
+          name="end"
+          [(ngModel)]="placement.end_date">
+      </label>
+
+      <label>
+        Agreed rate
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          name="rate"
+          [(ngModel)]="placement.agreed_rate">
+      </label>
+
+      <label>
+        Currency
+        <input
+          type="text"
+          maxlength="3"
+          minlength="3"
+          name="currency"
+          [(ngModel)]="placement.currency"
+          placeholder="USD">
+      </label>
+
+      <label class="full-width">
+        Notes
+        <textarea
+          name="placementNotes"
+          rows="3"
+          maxlength="2000"
+          [(ngModel)]="placement.notes"
+          placeholder="Optional placement notes">
+        </textarea>
+      </label>
+
+      <div class="form-actions">
+        <button
+          class="primary"
+          type="submit"
+          [disabled]="isBusy">
+          {{ busyAction === 'create-placement' ? 'Creating...' : 'Create placement' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Placement records -->
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <span class="section-label">WORKFORCE</span>
+          <h2>Placement records</h2>
+          <p>Review and update placement statuses.</p>
+        </div>
+
+        <span class="count">{{ placements.length }} records</span>
+      </div>
+
+      <p class="muted" *ngIf="loadingPlacements">Loading placements...</p>
+
+      <article class="record" *ngFor="let p of placements">
+        <div class="record-info">
+          <strong>{{ p.job_title }}</strong>
+
+          <p>
+            Candidate #{{ p.candidate_id }}
+            · Client #{{ p.client_id }}
+            · {{ p.placement_type }}
+          </p>
+
+          <small>
+            {{ p.start_date }} → {{ p.end_date || 'Open ended' }}
+          </small>
+
+          <small class="rate">
+            {{ p.currency }} {{ p.agreed_rate | number:'1.2-2' }}
+          </small>
+        </div>
+
+        <div class="record-actions">
+          <select
+            [ngModel]="p.status"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="setPlacementStatus(p, $event)"
+            [disabled]="isBusy"
+            [attr.aria-label]="'Status for ' + p.job_title">
+            <option *ngFor="let status of placementStatuses" [value]="status">
+              {{ status }}
+            </option>
+          </select>
+
+          <button
+            type="button"
+            class="secondary small"
+            (click)="loadHistory(p.id)">
+            History
+          </button>
+        </div>
+      </article>
+
+      <div class="empty-state"
+        *ngIf="!loadingPlacements && !placements.length">
+        <strong>No placements yet</strong>
+        <p>Create a placement to start tracking a candidate's engagement.</p>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- Assignments -->
+  <ng-container *ngIf="tab === 'assignments'">
+
+    <form class="panel fields" (ngSubmit)="createAssignment()">
+      <div class="panel-heading">
+        <div>
+          <span class="section-label">CONSULTANT MANAGEMENT</span>
+          <h2>Assign consultant</h2>
+          <p>Link a consultant to an existing placement.</p>
+        </div>
+      </div>
+
+      <label>
+        Placement
+        <select
+          name="placement"
+          [(ngModel)]="assignment.placement_id"
+          required>
+          <option [ngValue]="0">Choose placement</option>
+
+          <option *ngFor="let p of placements" [ngValue]="p.id">
+            #{{ p.id }} — {{ p.job_title }}
+          </option>
+        </select>
+      </label>
+
+      <label>
+        Consultant name
+        <input
+          type="text"
+          maxlength="150"
+          name="name"
+          [(ngModel)]="assignment.consultant_name"
+          required>
+      </label>
+
+      <label>
+        Start date
+        <input
+          type="date"
+          name="assignmentStart"
+          [(ngModel)]="assignment.assignment_start"
+          required>
+      </label>
+
+      <label>
+        End date
+        <input
+          type="date"
+          name="assignmentEnd"
+          [(ngModel)]="assignment.assignment_end">
+      </label>
+
+      <label class="full-width">
+        Notes
+        <textarea
+          name="assignmentNotes"
+          rows="3"
+          maxlength="2000"
+          [(ngModel)]="assignment.notes"
+          placeholder="Optional assignment notes">
+        </textarea>
+      </label>
+
+      <div class="form-actions">
+        <button class="primary" type="submit" [disabled]="isBusy">
+          {{ busyAction === 'create-assignment' ? 'Creating...' : 'Create assignment' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- Assignment records -->
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <span class="section-label">ACTIVE ENGAGEMENTS</span>
+          <h2>Assignments</h2>
+          <p>Manage consultant assignment status.</p>
+        </div>
+
+        <span class="count">{{ assignments.length }} records</span>
+      </div>
+
+      <p class="muted" *ngIf="loadingAssignments">Loading assignments...</p>
+
+      <article class="record" *ngFor="let a of assignments">
+        <div class="record-info">
+          <strong>{{ a.consultant_name }}</strong>
+
+          <p>Placement #{{ a.placement_id }}</p>
+
+          <small>
+            {{ a.assignment_start }} →
+            {{ a.assignment_end || 'Open ended' }}
+          </small>
+        </div>
+
+        <div class="record-actions">
+          <select
+            [ngModel]="a.status"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="setAssignmentStatus(a, $event)"
+            [disabled]="isBusy"
+            [attr.aria-label]="'Status for ' + a.consultant_name">
+            <option *ngFor="let status of assignmentStatuses" [value]="status">
+              {{ status }}
+            </option>
+          </select>
+        </div>
+      </article>
+
+      <div class="empty-state"
+        *ngIf="!loadingAssignments && !assignments.length">
+        <strong>No assignments yet</strong>
+        <p>Assignments will appear here after consultants are assigned.</p>
+      </div>
+    </section>
+
+    <!-- Extension -->
+    <form class="panel fields" (ngSubmit)="extend()">
+      <div class="panel-heading">
+        <div>
+          <span class="section-label">CONTRACT MANAGEMENT</span>
+          <h2>Extend assignment</h2>
+          <p>Record a new end date and the reason for the extension.</p>
+        </div>
+      </div>
+
+      <label>
+        Assignment
+        <select
+          name="extensionAssignment"
+          [(ngModel)]="extension.assignment_id"
+          required>
+          <option [ngValue]="0">Choose assignment</option>
+
+          <option *ngFor="let a of assignments" [ngValue]="a.id">
+            #{{ a.id }} — {{ a.consultant_name }}
+          </option>
+        </select>
+      </label>
+
+      <label>
+        New end date
+        <input
+          type="date"
+          name="newEnd"
+          [(ngModel)]="extension.new_end"
+          required>
+      </label>
+
+      <label class="full-width">
+        Reason
+        <textarea
+          name="extensionReason"
+          rows="3"
+          maxlength="1000"
+          [(ngModel)]="extension.reason"
+          placeholder="Explain why this assignment is being extended"
+          required>
+        </textarea>
+      </label>
+
+      <div class="form-actions">
+        <button class="primary" type="submit" [disabled]="isBusy">
+          {{ busyAction === 'extend-assignment' ? 'Saving...' : 'Extend assignment' }}
+        </button>
+      </div>
+    </form>
+  </ng-container>
+
+  <!-- History -->
+  <section class="panel" *ngIf="tab === 'history'">
+    <div class="panel-heading">
+      <div>
+        <span class="section-label">AUDIT TRAIL</span>
+        <h2>Placement history</h2>
+        <p *ngIf="selectedId">History for placement #{{ selectedId }}</p>
+        <p *ngIf="!selectedId">Select a placement to view its history.</p>
+      </div>
+    </div>
+
+    <p class="muted" *ngIf="loadingHistory">Loading placement history...</p>
+
+    <article class="record history-record" *ngFor="let h of history">
+      <div class="record-info">
+        <strong>{{ h['event'] || 'Placement event' }}</strong>
+        <p>{{ h['details'] || 'No additional details.' }}</p>
+        <small>{{ h['created_at'] || '' }}</small>
+      </div>
+    </article>
+
+    <div class="empty-state"
+      *ngIf="selectedId && !loadingHistory && !history.length">
+      <strong>No history available</strong>
+      <p>No history events have been recorded for this placement.</p>
+    </div>
+  </section>
+</section>

@@ -1,1 +1,291 @@
-<section class="manage"><a routerLink="/recruiter" class="back">← Recruiter dashboard</a><div class="head"><div><h1>{{kind | titlecase}}</h1><p>Manage TechBank Global {{kind}} using your FastAPI backend.</p></div><button (click)="load()">↻ Refresh</button></div><p *ngIf="error" class="error" role="alert">{{error}}</p><p *ngIf="message" class="success" role="status">{{message}}</p><div class="manage-grid"><form class="panel" (ngSubmit)="save()"><h2>{{editing===null?'Add':'Edit'}} {{kind==='vacancies'?'vacancy':kind==='candidates'?'candidate':'client'}}</h2><label *ngFor="let f of fields">{{f.label}}<select *ngIf="f.type==='client'" [name]="f.key" [(ngModel)]="form[f.key]" [required]="!!f.required"><option value="">Select client</option><option *ngFor="let client of clients" [ngValue]="client.id">{{client.name}}</option></select><select *ngIf="f.type==='work'" [name]="f.key" [(ngModel)]="form[f.key]"><option value="onsite">Onsite</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option></select><textarea *ngIf="f.type==='textarea'" [name]="f.key" [(ngModel)]="form[f.key]"></textarea><input *ngIf="f.type!=='client'&&f.type!=='work'&&f.type!=='textarea'" [type]="f.type||'text'" [name]="f.key" [(ngModel)]="form[f.key]" [required]="!!f.required" [disabled]="editing!==null && (f.key==='name' || f.key==='client_id' || f.key==='country')"></label><div class="actions"><button class="primary" type="submit" [disabled]="busy">{{editing===null?'Create':'Save changes'}}</button><button type="button" (click)="reset()">Clear</button></div></form><div class="panel listing"><h2>Existing {{kind}} ({{items.length}})</h2><div class="filter" *ngIf="kind!=='vacancies'"><input placeholder="Search" [(ngModel)]="search" (keyup.enter)="load()" aria-label="Search"><button (click)="load()">Search</button></div><div *ngIf="busy" role="status">Loading...</div><div class="row" *ngFor="let row of items"><div><strong>{{row['name']||row['title']}}</strong><p>{{row['current_title']||row['industry']||row['client_name']||row['email']||'No additional details'}}</p><small>{{row['status']||'Active'}}</small></div><div class="row-actions"><button (click)="edit(row)">Edit</button><button class="danger" (click)="remove(row)">Delete</button><ng-container *ngIf="kind==='candidates'"><label class="upload">Upload resume<input type="file" accept=".pdf,.docx,.txt" (change)="upload($event,row)"></label><button (click)="evaluate(row)">🧠 Evaluate</button></ng-container></div></div><p *ngIf="!items.length&&!busy">No records found.</p></div></div><div class="panel" *ngIf="kind==='candidates'"><h2>AI candidate evaluation</h2><label>Choose a vacancy<select [(ngModel)]="selectedVacancy"><option [ngValue]="null">Select vacancy</option><option *ngFor="let vacancy of vacancies" [ngValue]="vacancy.id">{{vacancy.title}}</option></select></label><p>Select a vacancy, then click Evaluate beside a candidate. AI recommendations never automatically reject candidates.</p><div *ngIf="evaluation" class="evaluation"><strong>Match: {{evaluation.match_score}} / 10</strong><p>Verdict: {{evaluation.verdict}}</p><p>Matched skills: {{evaluation.matched_skills?.join(', ')||'None listed'}}</p><p>Missing skills: {{evaluation.missing_skills?.join(', ')||'None listed'}}</p><p>Resume score: {{evaluation.resume_score}}</p><p>Interview readiness: {{evaluation.interview_readiness}}</p><p>{{evaluation.recommendation}}</p></div></div></section>
+
+<section class="manage crud-page">
+  <a routerLink="/recruiter" class="back">
+    ← Recruiter dashboard
+  </a>
+
+  <header class="head">
+    <div>
+      <span class="eyebrow">TECHBANK GLOBAL · RECRUITMENT OPERATIONS</span>
+      <h1>{{ pageTitle }}</h1>
+      <p>Manage TechBank Global {{ kind }} using your FastAPI backend.</p>
+    </div>
+
+    <button type="button" (click)="load()" [disabled]="loading">
+      ↻ Refresh
+    </button>
+  </header>
+
+  <p *ngIf="error" class="alert error" role="alert">
+    {{ error }}
+  </p>
+
+  <p *ngIf="message" class="alert success" role="status">
+    {{ message }}
+  </p>
+
+  <div class="manage-grid">
+
+    <!-- Create / Edit form -->
+    <form class="panel editor" (ngSubmit)="save()">
+      <div class="panel-heading">
+        <span class="section-label">
+          {{ editing === null ? 'NEW RECORD' : 'UPDATE RECORD' }}
+        </span>
+
+        <h2>
+          {{ editing === null ? 'Add' : 'Edit' }}
+          {{ entityLabel }}
+        </h2>
+
+        <p>
+          {{ editing === null
+            ? 'Enter the information below to create a new record.'
+            : 'Update the editable information for this record.' }}
+        </p>
+      </div>
+
+      <label *ngFor="let f of fields">
+        {{ f.label }}
+
+        <!-- Client selector -->
+        <select
+          *ngIf="f.type === 'client'"
+          [name]="f.key"
+          [(ngModel)]="form[f.key]"
+          [required]="!!f.required"
+          [disabled]="saving || (editing !== null && f.key === 'client_id')">
+
+          <option [ngValue]="null">Select client</option>
+
+          <option *ngFor="let client of clients" [ngValue]="client.id">
+            {{ client.name }}
+          </option>
+        </select>
+
+        <!-- Work type -->
+        <select
+          *ngIf="f.type === 'work'"
+          [name]="f.key"
+          [(ngModel)]="form[f.key]"
+          [disabled]="saving">
+
+          <option value="onsite">Onsite</option>
+          <option value="remote">Remote</option>
+          <option value="hybrid">Hybrid</option>
+        </select>
+
+        <!-- Textarea -->
+        <textarea
+          *ngIf="f.type === 'textarea'"
+          [name]="f.key"
+          [(ngModel)]="form[f.key]"
+          rows="4"
+          [disabled]="saving">
+        </textarea>
+
+        <!-- Standard input -->
+        <input
+          *ngIf="f.type !== 'client' && f.type !== 'work' && f.type !== 'textarea'"
+          [type]="f.type || 'text'"
+          [name]="f.key"
+          [(ngModel)]="form[f.key]"
+          [required]="!!f.required"
+          [min]="f.type === 'number' ? 0 : null"
+          [step]="f.type === 'number' ? 'any' : null"
+          [disabled]="saving || (
+            editing !== null &&
+            (f.key === 'name' || f.key === 'country')
+          )">
+      </label>
+
+      <div class="actions">
+        <button
+          class="primary"
+          type="submit"
+          [disabled]="saving">
+          {{ saving
+            ? 'Saving...'
+            : editing === null
+              ? 'Create ' + entityLabel
+              : 'Save changes' }}
+        </button>
+
+        <button
+          type="button"
+          (click)="reset()"
+          [disabled]="saving">
+          Clear
+        </button>
+      </div>
+    </form>
+
+    <!-- Records list -->
+    <section class="panel listing">
+      <div class="listing-heading">
+        <div>
+          <span class="section-label">RECORD MANAGEMENT</span>
+          <h2>Existing {{ kind }}</h2>
+        </div>
+
+        <span class="count">{{ items.length }} records</span>
+      </div>
+
+      <div class="filter" *ngIf="kind !== 'vacancies'">
+        <input
+          type="search"
+          placeholder="Search {{ kind }}..."
+          [(ngModel)]="search"
+          [ngModelOptions]="{ standalone: true }"
+          (keyup.enter)="load()"
+          aria-label="Search records">
+
+        <button
+          type="button"
+          (click)="load()"
+          [disabled]="loading">
+          Search
+        </button>
+      </div>
+
+      <p class="muted" *ngIf="loading" role="status">
+        Loading {{ kind }}...
+      </p>
+
+      <article class="row" *ngFor="let row of items">
+        <div class="row-info">
+          <strong>{{ row['name'] || row['title'] || 'Untitled record' }}</strong>
+
+          <p>
+            {{
+              row['current_title'] ||
+              row['industry'] ||
+              row['client_name'] ||
+              row['email'] ||
+              row['location'] ||
+              'No additional details'
+            }}
+          </p>
+
+          <small class="status">
+            {{ row['status'] || 'Active' }}
+          </small>
+        </div>
+
+        <div class="row-actions">
+          <button
+            type="button"
+            (click)="edit(row)"
+            [disabled]="saving || deletingId !== null">
+            Edit
+          </button>
+
+          <button
+            type="button"
+            class="danger"
+            (click)="remove(row)"
+            [disabled]="isDeleting(row) || deletingId !== null">
+            {{ isDeleting(row) ? 'Deleting...' : 'Delete' }}
+          </button>
+
+          <ng-container *ngIf="kind === 'candidates'">
+            <label class="upload">
+              {{ isUploading(row) ? 'Uploading...' : 'Upload resume' }}
+
+              <input
+                type="file"
+                accept=".pdf,.docx,.txt"
+                (change)="upload($event, row)"
+                [disabled]="uploadId !== null">
+            </label>
+
+            <button
+              type="button"
+              class="evaluate-button"
+              (click)="evaluate(row)"
+              [disabled]="evaluating || !selectedVacancy">
+              {{ evaluating && selectedCandidate === row['id']
+                ? 'Evaluating...'
+                : '🧠 Evaluate' }}
+            </button>
+          </ng-container>
+        </div>
+      </article>
+
+      <div class="empty-state" *ngIf="!loading && !items.length">
+        <strong>No {{ kind }} found</strong>
+        <p>Create a new record or adjust your search.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Candidate evaluation -->
+  <section class="panel evaluation-panel" *ngIf="kind === 'candidates'">
+    <div class="panel-heading">
+      <span class="section-label">AI-ASSISTED RECRUITMENT</span>
+      <h2>Candidate evaluation</h2>
+      <p>
+        Compare a candidate's recorded skills and resume against a vacancy.
+        Recommendations support human review and do not automatically reject
+        candidates.
+      </p>
+    </div>
+
+    <label class="vacancy-selector">
+      Choose a vacancy
+
+      <select [(ngModel)]="selectedVacancy" name="evaluationVacancy">
+        <option [ngValue]="null">Select vacancy</option>
+
+        <option *ngFor="let vacancy of vacancies" [ngValue]="vacancy.id">
+          {{ vacancy.title }}
+        </option>
+      </select>
+    </label>
+
+    <p class="muted" *ngIf="!vacancies.length">
+      No vacancies available for evaluation.
+    </p>
+
+    <p class="muted" *ngIf="evaluating" role="status">
+      Evaluating candidate against the selected vacancy...
+    </p>
+
+    <div class="evaluation" *ngIf="evaluation">
+      <div class="evaluation-score">
+        <span>Match score</span>
+        <strong>{{ evaluation.match_score }} / 10</strong>
+      </div>
+
+      <div class="evaluation-detail">
+        <strong>Verdict</strong>
+        <p>{{ evaluation.verdict }}</p>
+      </div>
+
+      <div class="evaluation-detail">
+        <strong>Matched skills</strong>
+        <p>{{ evaluation.matched_skills?.join(', ') || 'None listed' }}</p>
+      </div>
+
+      <div class="evaluation-detail">
+        <strong>Missing skills</strong>
+        <p>{{ evaluation.missing_skills?.join(', ') || 'None listed' }}</p>
+      </div>
+
+      <div class="evaluation-detail">
+        <strong>Resume score</strong>
+        <p>{{ evaluation.resume_score }}</p>
+      </div>
+
+      <div class="evaluation-detail">
+        <strong>Interview readiness</strong>
+        <p>{{ evaluation.interview_readiness }}</p>
+      </div>
+
+      <div class="evaluation-detail recommendation">
+        <strong>Recommendation</strong>
+        <p>{{ evaluation.recommendation }}</p>
+      </div>
+    </div>
+  </section>
+</section>

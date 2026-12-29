@@ -1,24 +1,12 @@
 import { Routes } from '@angular/router';
 
 import { PublicLayoutComponent } from './public-layout.component';
-import { HomeComponent } from './home.component';
-import { InfoPageComponent } from './info-page.component';
-import { JobsComponent } from './jobs.component';
-import { JobDetailsComponent } from './job-details.component';
-import { JobApplyComponent } from './job-apply.component';
-
-import { HireTalentPageComponent } from './hire-talent.component';
-import { AboutPageComponent } from './about.component';
-import { VerifiedTalentPageComponent } from './verified-talent.component';
-import { StaffingSolutionsPageComponent } from './staffing-solutions.component';
-import { ContactPageComponent } from './contact.component';
 
 export const PUBLIC_ROUTES: Routes = [
   {
     path: '',
     component: PublicLayoutComponent,
 
-    // Identifies routes that use the public website layout
     data: {
       publicLayout: true
     },
@@ -26,74 +14,95 @@ export const PUBLIC_ROUTES: Routes = [
     children: [
 
       // ==========================================
-      // PHASE 7A: PUBLIC HOMEPAGE
+      // HOME
       // ==========================================
 
       {
         path: '',
         pathMatch: 'full',
-        component: HomeComponent,
-        title: 'TechBank Global | Pakistan Talent to the World'
+        title: 'TechBank Global | Pakistan Talent to the World',
+
+        loadComponent: () =>
+          import('./home.component')
+            .then(m => m.HomeComponent)
       },
 
       // ==========================================
-      // PHASE 7B: PUBLIC JOB SEARCH
+      // JOB SEARCH
       // ==========================================
 
       {
         path: 'jobs',
-        component: JobsComponent,
-        title: 'Find Jobs | TechBank Global'
+        title: 'Find Jobs | TechBank Global',
+
+        loadComponent: () =>
+          import('./jobs.component')
+            .then(m => m.JobsComponent)
       },
 
       // ==========================================
-      // PHASE 7C: JOB APPLICATION
+      // JOB APPLICATION
       // ==========================================
 
       {
         path: 'jobs/:id/apply',
-        component: JobApplyComponent,
-        title: 'Apply for Jobs | TechBank Global'
+        title: 'Apply for Jobs | TechBank Global',
+
+        loadComponent: () =>
+          import('./job-apply.component')
+            .then(m => m.JobApplyComponent)
       },
 
       // ==========================================
-      // PHASE 7B: JOB DETAILS
+      // JOB DETAILS
       // ==========================================
 
       {
         path: 'jobs/:id',
-        component: JobDetailsComponent,
-        title: 'Job Details | TechBank Global'
+        title: 'Job Details | TechBank Global',
+
+        loadComponent: () =>
+          import('./job-details.component')
+            .then(m => m.JobDetailsComponent)
       },
 
       // ==========================================
-      // PHASE 8: HIRE TALENT
+      // HIRE TALENT
       // ==========================================
 
       {
         path: 'hire-talent',
-        component: HireTalentPageComponent,
-        title: 'Hire Pakistani Remote Talent | TechBank Global'
+        title: 'Hire Pakistani Remote Talent | TechBank Global',
+
+        loadComponent: () =>
+          import('./hire-talent.component')
+            .then(m => m.HireTalentPageComponent)
       },
 
       // ==========================================
-      // PHASE 8: GLOBAL STAFFING
+      // GLOBAL STAFFING
       // ==========================================
 
       {
         path: 'staffing-solutions',
-        component: StaffingSolutionsPageComponent,
-        title: 'Global Staffing Solutions | TechBank Global'
+        title: 'Global Staffing Solutions | TechBank Global',
+
+        loadComponent: () =>
+          import('./staffing-solutions.component')
+            .then(m => m.StaffingSolutionsPageComponent)
       },
 
       // ==========================================
-      // PHASE 8: VERIFIED TALENT
+      // VERIFIED TALENT
       // ==========================================
 
       {
         path: 'verified-talent',
-        component: VerifiedTalentPageComponent,
-        title: 'Verified Talent Screening | TechBank Global'
+        title: 'Verified Talent Screening | TechBank Global',
+
+        loadComponent: () =>
+          import('./verified-talent.component')
+            .then(m => m.VerifiedTalentPageComponent)
       },
 
       // ==========================================
@@ -102,33 +111,44 @@ export const PUBLIC_ROUTES: Routes = [
 
       {
         path: 'ai-career',
-        component: InfoPageComponent,
         title: 'AI Career Services | TechBank Global',
+
         data: {
           title: 'AI Career Services',
+
           description:
             'Prepare for international career opportunities with AI-assisted job matching, resume preparation, interview coaching, and career development tools.'
-        }
+        },
+
+        loadComponent: () =>
+          import('./info-page.component')
+            .then(m => m.InfoPageComponent)
       },
 
       // ==========================================
-      // PHASE 8: ABOUT US
+      // ABOUT
       // ==========================================
 
       {
         path: 'about',
-        component: AboutPageComponent,
-        title: 'About Us | TechBank Global'
+        title: 'About Us | TechBank Global',
+
+        loadComponent: () =>
+          import('./about.component')
+            .then(m => m.AboutPageComponent)
       },
 
       // ==========================================
-      // PHASE 8: CONTACT US
+      // CONTACT
       // ==========================================
 
       {
         path: 'contact',
-        component: ContactPageComponent,
-        title: 'Contact Us | TechBank Global'
+        title: 'Contact Us | TechBank Global',
+
+        loadComponent: () =>
+          import('./contact.component')
+            .then(m => m.ContactPageComponent)
       }
 
     ]

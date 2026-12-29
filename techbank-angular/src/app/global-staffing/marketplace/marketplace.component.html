@@ -1,6 +1,314 @@
-<main class="market"><header class="banner"><p class="eyebrow">TechBank Global · Global Remote Talent</p><h1>Discover verified Pakistani professionals</h1><p>Search professionals who have completed TechBank Global's internal screening process.</p></header>
-<p class="error" role="alert" *ngIf="error">{{error}}</p><p class="success" aria-live="polite" *ngIf="message">{{message}}</p>
-<section class="panel"><h2>Search talent</h2><form (ngSubmit)="search()" class="filters"><label>Keywords<input name="q" [(ngModel)]="query" maxlength="100" placeholder="Java, Spring Boot, DevOps" /></label><label>Skill<input name="skill" [(ngModel)]="skill" maxlength="80" placeholder="Angular" /></label><label>Minimum experience (years)<input type="number" name="experience" [(ngModel)]="minExperience" min="0" max="60" /></label><button type="submit" [disabled]="loading">Search</button></form></section>
-<div class="layout"><section><div class="heading"><h2>Verified talent <small>({{total}})</small></h2><span *ngIf="loading">Loading…</span></div><p *ngIf="!loading && !items.length">No profiles match these filters.</p><div class="cards"><article class="panel talent" *ngFor="let person of items"><span class="badge">✓ {{person.verification}}</span><h3>{{person.title}}</h3><p class="skills"><span *ngFor="let s of person.skills">{{s}}</span></p><p>{{person.experience_years}} years experience · {{person.timezone}}</p><p>Available: {{person.availability}}</p><p class="summary">{{person.summary}}</p><div class="actions"><button type="button" class="outline" (click)="select(person)">View profile</button><button type="button" [disabled]="busy || isShortlisted(person.talent_id)" (click)="add(person.talent_id)">{{isShortlisted(person.talent_id)?'Shortlisted':'Shortlist'}}</button></div></article></div><div class="pagination"><button type="button" [disabled]="loading || offset===0" (click)="page(-1)">Previous</button><span>{{total===0?0:offset+1}}–{{offset+items.length}} of {{total}}</span><button type="button" [disabled]="loading || offset+items.length>=total" (click)="page(1)">Next</button></div></section>
-<aside class="panel sidebar"><h2>My shortlist</h2><p *ngIf="!shortlisted.length">No shortlisted candidates.</p><ul><li *ngFor="let item of shortlisted"><strong>{{item.title}}</strong><small>{{item.status}}</small><button type="button" class="outline" [disabled]="busy" (click)="remove(item)">Remove</button></li></ul></aside></div>
-<section class="panel" *ngIf="selected as person"><div class="heading"><h2>Professional profile</h2><button type="button" class="outline" (click)="selected=null">Close</button></div><h3>{{person.title}}</h3><p class="badge">{{person.verification}}</p><p><strong>Experience:</strong> {{person.experience_years}} years</p><p><strong>Time zone:</strong> {{person.timezone}}</p><p><strong>Availability:</strong> {{person.availability}}</p><p><strong>Skills:</strong> {{person.skills.join(', ')}}</p><p>{{person.summary}}</p><p class="hint">Contact information, private assessment notes and identity documents are not shared in this view.</p></section></main>
+
+<main class="market">
+
+  <!-- Page banner -->
+  <header class="banner">
+    <p class="eyebrow">TechBank Global · Global Remote Talent</p>
+    <h1>Discover verified Pakistani professionals</h1>
+    <p>
+      Search professionals who have completed TechBank Global's
+      internal screening process.
+    </p>
+  </header>
+
+  <!-- Global feedback -->
+  <p class="error" role="alert" *ngIf="error">
+    {{ error }}
+  </p>
+
+  <p class="success" role="status" aria-live="polite" *ngIf="message">
+    {{ message }}
+  </p>
+
+  <!-- Search filters -->
+  <section class="panel search-panel">
+    <div class="section-heading">
+      <div>
+        <p class="section-label">Talent discovery</p>
+        <h2>Search talent</h2>
+      </div>
+    </div>
+
+    <form (ngSubmit)="search()" class="filters">
+
+      <label>
+        Keywords
+        <input
+          type="search"
+          name="q"
+          [(ngModel)]="query"
+          maxlength="100"
+          placeholder="Java, Spring Boot, DevOps"
+        />
+      </label>
+
+      <label>
+        Skill
+        <input
+          type="text"
+          name="skill"
+          [(ngModel)]="skill"
+          maxlength="80"
+          placeholder="Angular"
+        />
+      </label>
+
+      <label>
+        Minimum experience (years)
+        <input
+          type="number"
+          name="experience"
+          [(ngModel)]="minExperience"
+          min="0"
+          max="60"
+          step="0.5"
+        />
+      </label>
+
+      <button type="submit" [disabled]="loading">
+        {{ loading ? 'Searching...' : 'Search talent' }}
+      </button>
+
+    </form>
+  </section>
+
+  <!-- Main layout -->
+  <div class="layout">
+
+    <!-- Talent results -->
+    <section class="results-section">
+
+      <div class="heading">
+        <div>
+          <p class="section-label">Available professionals</p>
+          <h2>Verified talent <small>({{ total }})</small></h2>
+        </div>
+
+        <span class="loading-text" *ngIf="loading">
+          Loading profiles...
+        </span>
+      </div>
+
+      <div class="empty-state" *ngIf="!loading && !items.length">
+        <h3>No matching professionals found</h3>
+        <p>Try changing your keywords, skills, or experience filter.</p>
+      </div>
+
+      <div class="cards">
+
+        <article class="panel talent" *ngFor="let person of items">
+
+          <div class="talent-top">
+            <span class="badge">
+              <span aria-hidden="true">✓</span>
+              {{ person.verification }}
+            </span>
+
+            <span class="experience">
+              {{ person.experience_years }} years
+            </span>
+          </div>
+
+          <h3>{{ person.title }}</h3>
+
+          <div class="skills" *ngIf="person.skills?.length">
+            <span *ngFor="let skillName of person.skills">
+              {{ skillName }}
+            </span>
+          </div>
+
+          <div class="talent-meta">
+            <p>
+              <strong>Experience:</strong>
+              {{ person.experience_years }} years
+            </p>
+
+            <p>
+              <strong>Time zone:</strong>
+              {{ person.timezone }}
+            </p>
+
+            <p>
+              <strong>Availability:</strong>
+              {{ person.availability }}
+            </p>
+          </div>
+
+          <p class="summary">
+            {{ person.summary }}
+          </p>
+
+          <div class="actions">
+
+            <button
+              type="button"
+              class="outline"
+              (click)="select(person)"
+            >
+              View profile
+            </button>
+
+            <button
+              type="button"
+              [disabled]="isBusy(person.talent_id) || isShortlisted(person.talent_id)"
+              (click)="add(person.talent_id)"
+            >
+              <ng-container *ngIf="isShortlisted(person.talent_id)">
+                Shortlisted
+              </ng-container>
+
+              <ng-container *ngIf="!isShortlisted(person.talent_id)">
+                {{ isBusy(person.talent_id) ? 'Adding...' : 'Shortlist' }}
+              </ng-container>
+            </button>
+
+          </div>
+
+        </article>
+
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" *ngIf="total > 0">
+
+        <button
+          type="button"
+          class="outline"
+          [disabled]="loading || !hasPreviousPage"
+          (click)="page(-1)"
+        >
+          Previous
+        </button>
+
+        <span>
+          {{ currentPageStart }}–{{ currentPageEnd }} of {{ total }}
+        </span>
+
+        <button
+          type="button"
+          class="outline"
+          [disabled]="loading || !hasNextPage"
+          (click)="page(1)"
+        >
+          Next
+        </button>
+
+      </div>
+
+    </section>
+
+    <!-- Shortlist sidebar -->
+    <aside class="panel sidebar">
+
+      <div class="panel-heading">
+        <div>
+          <p class="section-label">Saved professionals</p>
+          <h2>My shortlist</h2>
+        </div>
+
+        <span class="count">{{ shortlisted.length }}</span>
+      </div>
+
+      <p class="loading-text" *ngIf="shortlistLoading">
+        Loading shortlist...
+      </p>
+
+      <p class="error" role="alert" *ngIf="shortlistError">
+        {{ shortlistError }}
+      </p>
+
+      <div class="empty-shortlist" *ngIf="!shortlistLoading && !shortlisted.length">
+        <p>No shortlisted candidates yet.</p>
+        <small>Add professionals from the search results.</small>
+      </div>
+
+      <ul *ngIf="shortlisted.length">
+
+        <li *ngFor="let item of shortlisted">
+
+          <div class="shortlist-info">
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.status }}</small>
+          </div>
+
+          <button
+            type="button"
+            class="remove-button"
+            [disabled]="isBusy(item.talent_id)"
+            (click)="remove(item)"
+          >
+            {{ isBusy(item.talent_id) ? 'Removing...' : 'Remove' }}
+          </button>
+
+        </li>
+
+      </ul>
+
+    </aside>
+
+  </div>
+
+  <!-- Selected professional profile -->
+  <section class="panel profile-panel" *ngIf="selected as person">
+
+    <div class="heading">
+      <div>
+        <p class="section-label">Talent details</p>
+        <h2>Professional profile</h2>
+      </div>
+
+      <button
+        type="button"
+        class="outline"
+        (click)="closeProfile()"
+      >
+        Close
+      </button>
+    </div>
+
+    <div class="profile-content">
+
+      <div>
+        <h3>{{ person.title }}</h3>
+        <span class="badge">{{ person.verification }}</span>
+      </div>
+
+      <div class="profile-details">
+
+        <p>
+          <strong>Experience:</strong>
+          {{ person.experience_years }} years
+        </p>
+
+        <p>
+          <strong>Time zone:</strong>
+          {{ person.timezone }}
+        </p>
+
+        <p>
+          <strong>Availability:</strong>
+          {{ person.availability }}
+        </p>
+
+        <p>
+          <strong>Skills:</strong>
+          {{ person.skills.join(', ') }}
+        </p>
+
+      </div>
+
+      <div class="profile-summary">
+        <h4>Professional summary</h4>
+        <p>{{ person.summary }}</p>
+      </div>
+
+      <p class="hint">
+        Contact information, private assessment notes, and identity
+        documents are not shared in this view.
+      </p>
+
+    </div>
+
+  </section>
+
+</main>
