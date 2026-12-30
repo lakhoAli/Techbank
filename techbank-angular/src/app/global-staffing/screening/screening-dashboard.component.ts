@@ -91,7 +91,7 @@ export class ScreeningDashboardComponent implements OnInit {
 
     return entries.length > 0 &&
       entries.every(([key, maximum]) => {
-        const rawValue = this.scores[key];
+        const rawValue: unknown = this.scores[key];
 
         if (rawValue === null || rawValue === undefined || rawValue === '') {
           return false;

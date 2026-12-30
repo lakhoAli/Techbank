@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 
-import { User } from '../core/auth.service';
+import { User } from '../../core/auth.service';
 
 type StaffRole = 'recruiter' | 'admin';
 type StaffStatus = 'Active' | 'Pending' | 'Disabled';
