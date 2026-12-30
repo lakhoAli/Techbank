@@ -61,11 +61,11 @@ import { RouterLink } from '@angular/router';
 
             <div class="p8-home-logo-card">
 
-              <img
-                src="assets/images/TechBankGlobal.png"
-                alt="TechBank Global company logo"
-                class="p8-home-logo"
-              >
+            <img
+              src="assets/images/techbank-team.png"
+              alt="TechBank Global team"
+              class="p8-home-logo"
+            >
 
               <span class="p8-home-logo-caption">
                 PAKISTAN TALENT TO THE WORLD
