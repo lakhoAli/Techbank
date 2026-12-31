@@ -22,59 +22,59 @@
 /* HERO */
 
 .p8-hire-hero {
-  paddi*g: 100px 0;
-  background: linear-g*adient(135deg, #f3f8fd, #ffffff);
-*
+  padding: 100px 0;
+  background: linear-gradient(135deg, #f3f8fd, #ffffff);
+}
 
 .p8-hire-hero-grid {
-  display: *rid;
-  grid-template-columns: 1.15*r 0.85fr;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
   align-items: center;
- *gap: 70px;
+  gap: 70px;
 }
 
 .p8-hire-eyebrow {
- *display: inline-block;
-  color: va*(--p8-blue);
+  display: inline-block;
+  color: var(--p8-blue);
   font-size: 12px;
-  *ont-weight: 800;
-  letter-spacing:*2px;
+  font-weight: 800;
+  letter-spacing: 2px;
   text-transform: uppercase;
-* margin-bottom: 20px;
+  margin-bottom: 20px;
 }
 
-.p8-hire-*ero-copy h1 {
-  font-size: clamp(4*px, 5vw, 66px);
-  line-height: 1.1*;
+.p8-hire-hero-copy h1 {
+  font-size: clamp(42px, 5vw, 66px);
+  line-height: 1.1;
   letter-spacing: -2px;
-  color:*var(--p8-navy);
-  margin: 0 0 25px*
+  color: var(--p8-navy);
+  margin: 0 0 25px;
 }
 
 .p8-hire-hero-copy h1 span {
- *display: block;
-  color: var(--p8-*lue);
+  display: block;
+  color: var(--p8-blue);
 }
 
 .p8-hire-hero-copy > p {
-* font-size: 18px;
-  line-height: 1*85;
+  font-size: 18px;
+  line-height: 1.85;
   color: var(--p8-muted);
-  ma*-width: 590px;
+  max-width: 590px;
 }
 
-.p8-hire-actions*{
+.p8-hire-actions {
   display: flex;
-  flex-wrap: wr*p;
+  flex-wrap: wrap;
   gap: 14px;
-  margin-top: 32px*
+  margin-top: 32px;
 }
 
 .p8-hire-btn {
-  display: inli*e-flex;
+  display: inline-flex;
   align-items: center;
-  j*stify-content: center;
-  gap: 12px*
+  justify-content: center;
+  gap: 12px;
   padding: 15px 25px;
   border-radius: 9px;
   font-weight: 700;
@@ -108,22 +108,24 @@
 /* HERO LOGO */
 
 .p8-hire-hero-visual {
-  displa*: flex;
-  justify-content: center;*}
+  display: flex;
+  justify-content: center;
+}
 
 .p8-hire-logo-card {
-  width: 1*0%;
+  width: 100%;
   max-width: 430px;
-  min-heig*t: 380px;
+  min-height: 380px;
   background: white;
-  b*rder: 1px solid #e2e8f0;
-  border-*adius: 26px;
-  box-shadow: 0 25px *0px rgba(16, 43, 70, 0.1);
-  displ*y: flex;
-  flex-direction: column;*  justify-content: center;
-  align*items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 26px;
+  box-shadow: 0 25px 60px rgba(16, 43, 70, 0.1);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
   padding: 40px;
-  *ext-align: center;
+  text-align: center;
 }
 
 .p8-hire-logo {
@@ -150,31 +152,31 @@
 /* COMMON SECTIONS */
 
 .p8-hire-section {
-  padding: 9*px *;
+  padding: 90px 0;
 }
 
-.p8-hire-soft*{
-  background: var(--p8*soft);
+.p8-hire-soft {
+  background: var(--p8-soft);
 }
 
-.p8-hire-section*heading {
-  max-width: 750*x;
-  margin: 0 auto*50px;
-  text-align:*center;
+.p8-hire-section-heading {
+  max-width: 750px;
+  margin: 0 auto 50px;
+  text-align: center;
 }
 
-.p8-hire-section*heading h2 {
-  font-size:*clamp(30px, 3.*vw, 44px);
- *color: var(--p8-navy*;
-  line-height: 1.*;
-  margin: 0 * 20px;
+.p8-hire-section-heading h2 {
+  font-size: clamp(30px, 3.5vw, 44px);
+  color: var(--p8-navy);
+  line-height: 1.2;
+  margin: 0 0 20px;
 }
 
-.p8*hire-section-heading p {
-  font*size: 17px;
-  color* var(--p8-muted);
- *line-height: 1.8;
-*
+.p8-hire-section-heading p {
+  font-size: 17px;
+  color: var(--p8-muted);
+  line-height: 1.8;
+}
 
 /* EMPLOYER BENEFITS */
 
