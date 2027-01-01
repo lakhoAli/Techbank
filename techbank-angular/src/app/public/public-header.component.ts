@@ -1,20 +1,23 @@
-import { Component, signal } from '@angular/core';
+
 import {
-  RouterLink,
-  RouterLinkActive
-} from '@angular/router';
+  Component,
+  ElementRef,
+  HostListener,
+  inject,
+  signal
+} from '@angular/core';
+
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'tb-public-header',
   standalone: true,
-  imports: [
-    RouterLink,
-    RouterLinkActive
-  ],
+  imports: [RouterLink],
+
   template: `
     <header class="p8-header">
 
-      <div class="p8-header-container">
+      <div class="p8-header-container" #headerContainer>
 
         <!-- BRAND -->
         <a
@@ -24,26 +27,22 @@ import {
           (click)="close()"
         >
 
-          <div class="p8-header-logo">
-
+          <span class="p8-header-logo">
             <img
               src="assets/images/TechBankGlobal.png"
-              alt="TechBank Global company logo"
+              alt=""
             >
+          </span>
 
-          </div>
-
-          <div class="p8-header-brand-copy">
+          <span class="p8-header-brand-copy">
 
             <span class="p8-header-brand-name">
               TechBank <strong>Global</strong>
             </span>
 
-            <small>
-              PAKISTAN TALENT TO THE WORLD
-            </small>
+            <small>PAKISTAN TALENT TO THE WORLD</small>
 
-          </div>
+          </span>
 
         </a>
 
@@ -54,28 +53,20 @@ import {
           [attr.aria-expanded]="open()"
           aria-controls="p8-public-navigation"
           [attr.aria-label]="
-            open()
-              ? 'Close navigation'
-              : 'Open navigation'
+            open() ? 'Close navigation' : 'Open navigation'
           "
           (click)="toggle()"
         >
 
           @if (open()) {
 
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M18 6L6 18M6 6l12 12"/>
             </svg>
 
           } @else {
 
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 7H20M4 12H20M4 17H20"/>
             </svg>
 
@@ -95,64 +86,36 @@ import {
 
             <a
               routerLink="/"
-              [routerLinkActiveOptions]="{ exact: true }"
-              routerLinkActive="p8-header-active"
+              fragment="home"
               (click)="close()"
             >
               Home
             </a>
 
             <a
-              routerLink="/jobs"
-              routerLinkActive="p8-header-active"
-              (click)="close()"
-            >
-              Find Jobs
-            </a>
-
-            <a
-              routerLink="/hire-talent"
-              routerLinkActive="p8-header-active"
-              (click)="close()"
-            >
-              Hire Talent
-            </a>
-
-            <a
-              routerLink="/staffing-solutions"
-              routerLinkActive="p8-header-active"
-              (click)="close()"
-            >
-              Staffing
-            </a>
-
-            <a
-              routerLink="/ai-career"
-              routerLinkActive="p8-header-active"
-              (click)="close()"
-            >
-              AI Career
-            </a>
-
-            <a
-              routerLink="/verified-talent"
-              routerLinkActive="p8-header-active"
-              (click)="close()"
-            >
-              Verified Talent
-            </a>
-
-            <a
-              routerLink="/about"
-              routerLinkActive="p8-header-active"
+              routerLink="/"
+              fragment="about"
               (click)="close()"
             >
               About
             </a>
 
             <a
-              routerLink="/contact"
-              routerLinkActive="p8-header-active"
+              routerLink="/"
+              fragment="services"
+              (click)="close()"
+            >
+              Services
+            </a>
+  <a
+    routerLink="/jobs"
+  >
+    Explore Jobs
+  </a>
+
+            <a
+              routerLink="/"
+              fragment="contact"
               (click)="close()"
             >
               Contact
@@ -160,19 +123,19 @@ import {
 
           </div>
 
-       <!-- ACCOUNT ACTIONS -->
-<div class="p8-header-actions">
+          <!-- HEADER ACTION -->
+          <div class="p8-header-actions">
 
-  <a
-    routerLink="/register"
-    class="p8-header-get-started"
-    (click)="close()"
-  >
-    Get Started
-    <span aria-hidden="true">→</span>
-  </a>
+            <a
+              routerLink="/register"
+              class="p8-header-get-started"
+              (click)="close()"
+            >
+              Get Started
+              <span aria-hidden="true">→</span>
+            </a>
 
-</div>
+          </div>
 
         </nav>
 
@@ -180,9 +143,12 @@ import {
 
     </header>
   `,
+
   styleUrls: ['./public-header.component.css']
 })
 export class PublicHeaderComponent {
+
+  private readonly elementRef = inject(ElementRef);
 
   readonly open = signal(false);
 
@@ -192,6 +158,30 @@ export class PublicHeaderComponent {
 
   close(): void {
     this.open.set(false);
+  }
+
+  // Close menu using Escape key
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.close();
+  }
+
+  // Close menu when clicking outside header
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+
+    if (!this.open()) {
+      return;
+    }
+
+    const target = event.target;
+
+    if (
+      target instanceof Node &&
+      !this.elementRef.nativeElement.contains(target)
+    ) {
+      this.close();
+    }
   }
 
 }

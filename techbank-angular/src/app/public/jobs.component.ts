@@ -1,23 +1,25 @@
+
 import {
   Component,
   DestroyRef,
   OnInit,
+  OnDestroy,
+  computed,
   inject,
-  signal,
-  computed
+  signal
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import {
-  takeUntilDestroyed
-} from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 
 import {
   PublicVacanciesService,
-  PublicVacancy
+  PublicVacancy,
+  JobsListingState
 } from './public-vacancies.service';
 
 @Component({
@@ -28,595 +30,423 @@ import {
     FormsModule,
     RouterLink
   ],
-  template: `
-    <main class="p8-jobs-page">
-
-      <!-- HERO SECTION -->
-      <section class="p8-jobs-hero">
-
-        <div class="p8-container p8-jobs-hero-grid">
-
-          <div class="p8-jobs-hero-copy">
-
-            <span class="p8-jobs-eyebrow">
-              INTERNATIONAL CAREER OPPORTUNITIES
-            </span>
-
-            <h1>
-              Find work that moves
-              you <span>forward.</span>
-            </h1>
-
-            <p>
-              Explore career opportunities through
-              TechBank Global's recruitment platform.
-              Discover roles that match your
-              skills, experience, and professional goals.
-            </p>
-
-            <div class="p8-jobs-hero-actions">
-
-              <a
-                href="#available-jobs"
-                class="p8-jobs-btn p8-jobs-btn-primary"
-              >
-                Explore Available Jobs →
-              </a>
-
-              <a
-                routerLink="/register"
-                class="p8-jobs-btn p8-jobs-btn-outline"
-              >
-                Create Candidate Account
-              </a>
-
-            </div>
-
-            <div class="p8-jobs-hero-note">
-              Pakistan talent.
-              Global possibilities.
-            </div>
-
-          </div>
-
-          <div class="p8-jobs-hero-visual">
-
-            <div class="p8-jobs-logo-card">
-
-              <img
-                src="assets/images/TechBankGlobal.png"
-                alt="TechBank Global company logo"
-                class="p8-jobs-logo"
-              >
-
-              <span>
-                PAKISTAN TALENT TO THE WORLD
-              </span>
-
-              <p>
-                Connecting professionals
-                with global career opportunities.
-              </p>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
-
-      <!-- JOB SEARCH SECTION -->
-      <section
-        id="available-jobs"
-        class="p8-jobs-section"
-      >
-
-        <div class="p8-container">
-
-          <div class="p8-jobs-section-heading">
-
-            <span class="p8-jobs-eyebrow">
-              EXPLORE OPPORTUNITIES
-            </span>
-
-            <h2>
-              Find your next career opportunity
-            </h2>
-
-            <p>
-              Search available vacancies by
-              keyword, location, or employment type.
-            </p>
-
-          </div>
-
-          <!-- FILTER PANEL -->
-          <div class="p8-jobs-filter-panel">
-
-            <div class="p8-jobs-filter-heading">
-
-              <div>
-                <h3>Search Jobs</h3>
-
-                <p>
-                  Refine opportunities based
-                  on your preferences.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                class="p8-jobs-clear-btn"
-                (click)="clear()"
-              >
-                Clear Filters
-              </button>
-
-            </div>
-
-            <div class="p8-jobs-filters">
-
-              <!-- KEYWORDS -->
-              <div class="p8-jobs-filter-field">
-
-                <label for="p8-job-keyword">
-                  Keywords
-                </label>
-
-                <input
-                  id="p8-job-keyword"
-                  type="search"
-                  [ngModel]="query()"
-                  (ngModelChange)="query.set($event)"
-                  placeholder="Title, company, skill..."
-                >
-
-              </div>
-
-              <!-- LOCATION -->
-              <div class="p8-jobs-filter-field">
-
-                <label for="p8-job-location">
-                  Location
-                </label>
-
-                <input
-                  id="p8-job-location"
-                  type="search"
-                  [ngModel]="location()"
-                  (ngModelChange)="location.set($event)"
-                  placeholder="City or remote..."
-                >
-
-              </div>
-
-              <!-- EMPLOYMENT TYPE -->
-              <div class="p8-jobs-filter-field">
-
-                <label for="p8-job-type">
-                  Employment Type
-                </label>
-
-                <select
-                  id="p8-job-type"
-                  [ngModel]="type()"
-                  (ngModelChange)="type.set($event)"
-                >
-
-                  <option value="">
-                    All Employment Types
-                  </option>
-
-                  <option
-                    *ngFor="let employmentType of types()"
-                    [value]="employmentType"
-                  >
-                    {{ employmentType }}
-                  </option>
-
-                </select>
-
-              </div>
-
-            </div>
-
-          </div>
-
-          <!-- RESULTS HEADER -->
-          <div class="p8-jobs-results-header">
-
-            <div>
-
-              <h3>Available Positions</h3>
-
-              <p
-                class="p8-jobs-status"
-                aria-live="polite"
-              >
-
-                <span *ngIf="loading()">
-                  Loading vacancies...
-                </span>
-
-                <span *ngIf="!loading() && !error()">
-                  {{ filtered().length }}
-                  role(s) found
-                </span>
-
-              </p>
-
-            </div>
-
-          </div>
-
-          <!-- LOADING -->
-          <div
-            *ngIf="loading()"
-            class="p8-jobs-state"
-            role="status"
-          >
-
-            <div class="p8-jobs-spinner"></div>
-
-            <h3>Loading Opportunities</h3>
-
-            <p>
-              Please wait while we retrieve
-              available vacancies.
-            </p>
-
-          </div>
-
-          <!-- ERROR -->
-          <div
-            *ngIf="error()"
-            class="p8-jobs-state"
-            role="alert"
-          >
-
-            <div class="p8-jobs-state-icon p8-jobs-error-icon">
-              !
-            </div>
-
-            <h3>Unable to Load Vacancies</h3>
-
-            <p>
-              We couldn't retrieve available jobs.
-              Please check the recruitment service
-              and try again.
-            </p>
-
-            <button
-              type="button"
-              class="p8-jobs-btn p8-jobs-btn-primary"
-              (click)="load()"
-            >
-              Retry Loading
-            </button>
-
-          </div>
-
-          <!-- JOB GRID -->
-          <div
-            class="p8-jobs-grid"
-            *ngIf="!loading() && !error() && filtered().length"
-          >
-
-            <article
-              class="p8-jobs-card"
-              *ngFor="
-                let job of filtered();
-                trackBy: trackJob
-              "
-            >
-
-              <div class="p8-jobs-card-top">
-
-                <span class="p8-jobs-card-chip">
-                  {{
-                    job.employmentType ||
-                    'Open Position'
-                  }}
-                </span>
-
-                <span
-                  class="p8-jobs-card-workplace"
-                  *ngIf="job.workplace"
-                >
-                  {{ job.workplace }}
-                </span>
-
-              </div>
-
-              <h3>
-                <a [routerLink]="['/jobs', job.id]">
-                  {{ job.title }}
-                </a>
-              </h3>
-
-              <p class="p8-jobs-card-company">
-                {{ job.company }}
-              </p>
-
-              <div class="p8-jobs-card-location">
-                {{ job.location }}
-              </div>
-
-              <p class="p8-jobs-card-description">
-                {{
-                  (job.description || '') | slice:0:160
-                }}
-                {{
-                  (job.description || '').length > 160
-                    ? '…'
-                    : ''
-                }}
-              </p>
-
-              <div class="p8-jobs-card-footer">
-
-                <a
-                  [routerLink]="['/jobs', job.id]"
-                  class="p8-jobs-card-link"
-                >
-                  View Job Details →
-                </a>
-
-              </div>
-
-            </article>
-
-          </div>
-
-          <!-- EMPTY STATE -->
-          <div
-            class="p8-jobs-state"
-            *ngIf="
-              !loading() &&
-              !error() &&
-              filtered().length === 0
-            "
-          >
-
-            <div class="p8-jobs-state-icon">
-              ⌕
-            </div>
-
-            <h3>No Matching Vacancies</h3>
-
-            <p>
-              No vacancies match your current filters.
-              Try another keyword, location,
-              or employment type.
-            </p>
-
-            <button
-              type="button"
-              class="p8-jobs-btn p8-jobs-btn-primary"
-              (click)="clear()"
-            >
-              Clear Filters
-            </button>
-
-          </div>
-
-        </div>
-
-      </section>
-
-      <!-- CAREER SUPPORT SECTION -->
-      <section class="p8-jobs-support-section">
-
-        <div class="p8-container p8-jobs-support-grid">
-
-          <div>
-
-            <span class="p8-jobs-eyebrow">
-              CAREER DEVELOPMENT
-            </span>
-
-            <h2>
-              Prepare for your next opportunity
-            </h2>
-
-            <p>
-              Explore career preparation tools
-              designed to support resume development,
-              job matching, and interview readiness.
-            </p>
-
-            <ul class="p8-jobs-checklist">
-
-              <li>Resume improvement support</li>
-              <li>Job matching assistance</li>
-              <li>Interview preparation</li>
-              <li>Career development guidance</li>
-
-            </ul>
-
-            <a
-              routerLink="/ai-career"
-              class="p8-jobs-btn p8-jobs-btn-primary"
-            >
-              Explore AI Career Tools →
-            </a>
-
-          </div>
-
-          <div class="p8-jobs-support-card">
-
-            <img
-              src="assets/images/TechBankGlobal.png"
-              alt="TechBank Global logo"
-            >
-
-            <span>
-              PAKISTAN TALENT TO THE WORLD
-            </span>
-
-            <h3>
-              Your skills.<br>
-              Global opportunities.
-            </h3>
-
-            <p>
-              Supporting Pakistani professionals
-              as they explore international
-              career opportunities.
-            </p>
-
-            <a routerLink="/register">
-              Create Candidate Account →
-            </a>
-
-          </div>
-
-        </div>
-
-      </section>
-
-      <!-- FINAL CTA -->
-      <section class="p8-jobs-final-cta">
-
-        <div class="p8-container">
-
-          <span>
-            YOUR NEXT OPPORTUNITY STARTS HERE
-          </span>
-
-          <h2>
-            Pakistan talent.<br>
-            Global possibilities.
-          </h2>
-
-          <p>
-            Explore international roles,
-            develop your professional profile,
-            and take the next step
-            toward your career goals.
-          </p>
-
-          <div class="p8-jobs-final-actions">
-
-            <a
-              routerLink="/register"
-              class="p8-jobs-btn p8-jobs-btn-light"
-            >
-              Create an Account →
-            </a>
-
-            <a
-              routerLink="/contact"
-              class="p8-jobs-btn p8-jobs-btn-ghost"
-            >
-              Contact Us
-            </a>
-
-          </div>
-
-        </div>
-
-      </section>
-
-    </main>
-  `,
+  templateUrl: './jobs.component.html',
   styleUrls: ['./jobs.component.css']
 })
-export class JobsComponent implements OnInit {
+export class JobsComponent implements OnInit, OnDestroy {
 
   private readonly service = inject(PublicVacanciesService);
-  private readonly destroy = inject(DestroyRef);
+  private readonly destroyRef = inject(DestroyRef);
 
-  jobs = signal<PublicVacancy[]>([]);
+  // =========================================================
+  // JOB DATA
+  // =========================================================
 
-  loading = signal(true);
-  error = signal(false);
+  readonly jobs = signal<PublicVacancy[]>([]);
 
-  query = signal('');
-  location = signal('');
-  type = signal('');
+  // =========================================================
+  // SEARCH STATE
+  // =========================================================
 
-  types = computed(() =>
-    [
-      ...new Set(
-        this.jobs()
-          .map(job => job.employmentType)
-          .filter(Boolean)
-      )
-    ].sort()
-  );
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly searchSubmitted = signal(false);
 
-  filtered = computed(() => {
+  readonly query = signal('');
+  readonly location = signal('');
+  readonly type = signal('');
 
-    const keyword =
-      this.query().trim().toLowerCase();
+  readonly types = [
+    'FULL_TIME',
+    'PART_TIME',
+    'CONTRACT',
+    'INTERNSHIP',
+    'TEMPORARY'
+  ];
 
-    const selectedLocation =
-      this.location().trim().toLowerCase();
+  // =========================================================
+  // PAGINATION
+  // =========================================================
 
-    const selectedType = this.type();
+  readonly page = signal(1);
+  readonly pageSize = signal(9);
+
+  // =========================================================
+  // FILTERED JOBS
+  // =========================================================
+
+  readonly filtered = computed(() => {
+
+    const selectedType = this.type()
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, '_');
 
     return this.jobs().filter(job => {
 
-      const searchableText = [
-        job.title,
-        job.company,
-        job.description,
-        ...(job.skills ?? [])
-      ]
-        .join(' ')
-        .toLowerCase();
+      if (!selectedType) {
+        return true;
+      }
 
-      const locationText = [
-        job.location,
-        job.workplace
-      ]
-        .join(' ')
-        .toLowerCase();
+      const jobType = (job.employmentType || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[\s-]+/g, '_');
 
-      return (
-        (!keyword || searchableText.includes(keyword)) &&
-        (!selectedLocation || locationText.includes(selectedLocation)) &&
-        (!selectedType || job.employmentType === selectedType)
-      );
-
+      return jobType === selectedType;
     });
-
   });
 
+  // =========================================================
+  // PAGINATION CALCULATIONS
+  // =========================================================
+
+  readonly totalPages = computed(() =>
+    Math.max(
+      1,
+      Math.ceil(this.filtered().length / this.pageSize())
+    )
+  );
+
+  readonly pageNumbers = computed(() =>
+    Array.from(
+      { length: this.totalPages() },
+      (_, index) => index + 1
+    )
+  );
+
+  readonly pageItems = computed(() => {
+
+    const currentPage = Math.min(
+      this.page(),
+      this.totalPages()
+    );
+
+    const start = (currentPage - 1) * this.pageSize();
+
+    return this.filtered().slice(
+      start,
+      start + this.pageSize()
+    );
+  });
+
+  readonly resultStart = computed(() => {
+
+    const total = this.filtered().length;
+
+    if (total === 0) {
+      return 0;
+    }
+
+    const currentPage = Math.min(
+      this.page(),
+      this.totalPages()
+    );
+
+    return (currentPage - 1) * this.pageSize() + 1;
+  });
+
+  readonly resultEnd = computed(() => {
+
+    const currentPage = Math.min(
+      this.page(),
+      this.totalPages()
+    );
+
+    return Math.min(
+      currentPage * this.pageSize(),
+      this.filtered().length
+    );
+  });
+
+  // =========================================================
+  // INITIALIZATION AND RESTORATION
+  // =========================================================
+
   ngOnInit(): void {
-    this.load();
+
+    const savedState = this.service.getListingState();
+
+    if (savedState) {
+      this.restoreListingState(savedState);
+      return;
+    }
+
+    console.log('[JOBS PAGE] Initialized.');
+    console.log('[JOBS PAGE] Waiting for user to search.');
   }
 
+  private restoreListingState(state: JobsListingState): void {
+
+    this.jobs.set(state.jobs);
+    this.query.set(state.query);
+    this.location.set(state.location);
+    this.type.set(state.type);
+    this.page.set(state.page);
+    this.pageSize.set(state.pageSize);
+    this.searchSubmitted.set(state.searchSubmitted);
+    this.error.set(null);
+    this.loading.set(false);
+
+    console.log('[JOBS PAGE] Previous listing restored.');
+    console.log('[JOBS PAGE] Restored jobs:', state.jobs.length);
+    console.log('[JOBS PAGE] Restored page:', state.page);
+
+    // Restore scroll after Angular renders the listing.
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        window.scrollTo({
+          top: state.scrollY,
+          behavior: 'instant'
+        });
+      }, 100);
+    }
+  }
+
+  // =========================================================
+  // SAVE LISTING BEFORE LEAVING THE PAGE
+  // =========================================================
+
+  ngOnDestroy(): void {
+    this.saveListingState();
+  }
+
+  private saveListingState(): void {
+
+    const state: JobsListingState = {
+      jobs: this.jobs(),
+      query: this.query(),
+      location: this.location(),
+      type: this.type(),
+      page: this.page(),
+      pageSize: this.pageSize(),
+      searchSubmitted: this.searchSubmitted(),
+      scrollY: typeof window !== 'undefined'
+        ? window.scrollY
+        : 0
+    };
+
+    this.service.saveListingState(state);
+  }
+
+  // =========================================================
+  // SEARCH JOBS
+  // =========================================================
+
   load(): void {
+    this.searchJobs();
+  }
+
+  searchJobs(): void {
+
+    if (this.loading()) {
+      return;
+    }
 
     this.loading.set(true);
-    this.error.set(false);
+    this.error.set(null);
+    this.searchSubmitted.set(true);
+    this.page.set(1);
+    this.jobs.set([]);
 
-    this.service.list()
-      .pipe(takeUntilDestroyed(this.destroy))
+    const filters = {
+      keyword: this.query().trim(),
+      city: this.location().trim(),
+      jobType: this.type(),
+      page: 1,
+      pageSize: 100
+    };
+
+    console.log('[JOBS PAGE] User initiated search:', filters);
+
+    this.service.list(filters)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.loading.set(false);
+          console.log('[JOBS PAGE] Search completed.');
+        })
+      )
       .subscribe({
 
-        next: jobs => {
-          this.jobs.set(jobs);
-          this.loading.set(false);
+        next: (jobs: PublicVacancy[]) => {
+
+          this.jobs.set(
+            Array.isArray(jobs) ? jobs : []
+          );
+
+          console.log('[JOBS PAGE] Jobs received:', jobs.length);
+          console.table(jobs);
+          console.log('[JOBS PAGE] Visible jobs:', this.pageItems().length);
         },
 
-        error: () => {
-          this.error.set(true);
-          this.loading.set(false);
+        error: (err: unknown) => {
+
+          console.error('[JOBS PAGE] Search failed:', err);
+
+          this.error.set(
+            this.getErrorMessage(err)
+          );
         }
 
       });
-
   }
 
+  // =========================================================
+  // ERROR MESSAGE
+  // =========================================================
+
+  private getErrorMessage(err: unknown): string {
+
+    const fallback =
+      'Unable to search vacancies. Please try again.';
+
+    if (err === null || typeof err !== 'object') {
+      return fallback;
+    }
+
+    const error = err as {
+      error?: {
+        detail?: unknown;
+        message?: unknown;
+      };
+      message?: unknown;
+    };
+
+    const detail = error.error?.detail;
+
+    if (typeof detail === 'string' && detail.trim()) {
+      return detail;
+    }
+
+    if (Array.isArray(detail)) {
+
+      const messages = detail
+        .map(item => {
+
+          if (
+            item !== null &&
+            typeof item === 'object' &&
+            'msg' in item
+          ) {
+            return String(item.msg);
+          }
+
+          return '';
+        })
+        .filter(Boolean);
+
+      if (messages.length > 0) {
+        return messages.join(', ');
+      }
+    }
+
+    if (
+      typeof error.error?.message === 'string' &&
+      error.error.message.trim()
+    ) {
+      return error.error.message;
+    }
+
+    if (
+      typeof error.message === 'string' &&
+      error.message.trim()
+    ) {
+      return error.message;
+    }
+
+    return fallback;
+  }
+
+  // =========================================================
+  // FILTER CHANGES
+  // =========================================================
+
+  onQueryChange(value: string): void {
+    this.query.set(value);
+    this.page.set(1);
+  }
+
+  onLocationChange(value: string): void {
+    this.location.set(value);
+    this.page.set(1);
+  }
+
+  onTypeChange(value: string): void {
+    this.type.set(value);
+    this.page.set(1);
+  }
+
+  // =========================================================
+  // CLEAR FILTERS
+  // =========================================================
+
   clear(): void {
+
     this.query.set('');
     this.location.set('');
     this.type.set('');
+
+    this.jobs.set([]);
+    this.error.set(null);
+    this.searchSubmitted.set(false);
+
+    this.page.set(1);
+
+    // Do not restore an old search after the user clears it.
+    this.service.clearListingState();
+
+    console.log('[JOBS PAGE] Search cleared.');
   }
+
+  // =========================================================
+  // PAGINATION NAVIGATION
+  // =========================================================
+
+  goToPage(pageNumber: number): void {
+
+    if (
+      !Number.isInteger(pageNumber) ||
+      pageNumber < 1 ||
+      pageNumber > this.totalPages()
+    ) {
+      return;
+    }
+
+    this.page.set(pageNumber);
+  }
+
+  previousPage(): void {
+    this.goToPage(this.page() - 1);
+  }
+
+  nextPage(): void {
+    this.goToPage(this.page() + 1);
+  }
+
+  // =========================================================
+  // PAGE SIZE
+  // =========================================================
+
+  onPageSizeChange(value: number | string): void {
+
+    const size = Number(value);
+
+    if (
+      !Number.isInteger(size) ||
+      size < 1 ||
+      size > 100
+    ) {
+      return;
+    }
+
+    this.pageSize.set(size);
+    this.page.set(1);
+  }
+
+  // =========================================================
+  // TRACK BY
+  // =========================================================
 
   trackJob(
     _index: number,

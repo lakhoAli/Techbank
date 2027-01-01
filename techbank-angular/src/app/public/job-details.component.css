@@ -1,3 +1,4 @@
+
 :host {
   display: block;
 
@@ -150,9 +151,22 @@
   color: white;
 }
 
+.p8-job-details-btn-primary:hover {
+  background: #125493;
+}
+
 .p8-job-details-btn-light {
   background: white;
   color: var(--p8-navy);
+}
+
+/* KEYBOARD ACCESSIBILITY */
+
+.p8-job-details-btn:focus-visible,
+.p8-job-details-back-link:focus-visible,
+.p8-job-details-support-card a:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 4px;
 }
 
 /* STATE CARDS */
@@ -228,6 +242,10 @@
   box-shadow: 0 15px 40px rgba(16, 43, 70, 0.05);
 }
 
+.p8-job-details-summary-main {
+  min-width: 0;
+}
+
 .p8-job-details-summary-main h2 {
   color: var(--p8-navy);
   font-size: clamp(28px, 3vw, 38px);
@@ -238,6 +256,7 @@
   color: var(--p8-muted);
   font-size: 16px;
   margin-bottom: 22px;
+  line-height: 1.6;
 }
 
 .p8-job-details-tags {
@@ -293,6 +312,8 @@
   white-space: pre-line;
 }
 
+/* REQUIREMENTS */
+
 .p8-job-details-requirements {
   list-style: none;
   padding: 0;
@@ -312,6 +333,8 @@
   color: #16a34a;
   font-weight: 800;
 }
+
+/* SKILLS */
 
 .p8-job-details-skills {
   display: flex;
@@ -380,6 +403,8 @@
   line-height: 1.6;
   text-align: center;
 }
+
+/* SUPPORT CARD */
 
 .p8-job-details-support-card {
   background: linear-gradient(145deg, #102b46, #1766b1);
@@ -512,4 +537,23 @@
   .p8-job-details-spinner {
     animation: none;
   }
+}
+.p8-job-details-back {
+  margin-bottom: 24px;
+}
+
+.p8-job-details-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #123b68;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease, gap 0.2s ease;
+}
+
+.p8-job-details-back-link:hover {
+  color: #16a6a1;
+  gap: 13px;
 }

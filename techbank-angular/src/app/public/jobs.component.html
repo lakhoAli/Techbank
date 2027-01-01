@@ -1,0 +1,455 @@
+<main class="p8-jobs-page">
+
+  <section
+    id="available-jobs"
+    class="p8-jobs-section"
+    aria-labelledby="p8-jobs-heading"
+  >
+    <div class="p8-container">
+
+      <!-- MODERN JOB SEARCH PANEL -->
+      <section
+        class="p8-jobs-filter-panel"
+        aria-label="Search and filter jobs"
+      >
+
+        <!-- SEARCH INTRO -->
+        <div class="p8-search-intro">
+
+          <span class="p8-search-eyebrow">
+            <span class="p8-ai-indicator"></span>
+            AI-POWERED JOB DISCOVERY
+          </span>
+
+          <h2 id="p8-jobs-heading">
+            Find your next opportunity
+          </h2>
+
+          <p>
+            Discover relevant jobs, explore new career paths
+            and find opportunities that match your skills.
+          </p>
+
+        </div>
+
+        <!-- MAIN SEARCH BAR -->
+        <div class="p8-jobs-search-bar">
+
+          <!-- KEYWORD -->
+          <div class="p8-search-input-group">
+
+            <span class="p8-search-field-icon" aria-hidden="true">
+              ⌕
+            </span>
+
+            <div class="p8-search-field-content">
+
+              <label for="p8-job-keyword">
+                What job are you looking for?
+              </label>
+
+              <input
+                id="p8-job-keyword"
+                type="search"
+                [ngModel]="query()"
+                (ngModelChange)="onQueryChange($event)"
+                (keyup.enter)="searchJobs()"
+                placeholder="Job title, skills or company"
+                autocomplete="off"
+              >
+
+            </div>
+
+          </div>
+
+          <div class="p8-search-divider"></div>
+
+          <!-- LOCATION -->
+          <div class="p8-search-input-group">
+
+            <span class="p8-search-field-icon" aria-hidden="true">
+              ⌖
+            </span>
+
+            <div class="p8-search-field-content">
+
+              <label for="p8-job-location">
+                Where?
+              </label>
+
+              <input
+                id="p8-job-location"
+                type="search"
+                [ngModel]="location()"
+                (ngModelChange)="onLocationChange($event)"
+                (keyup.enter)="searchJobs()"
+                placeholder="City, country or remote"
+                autocomplete="off"
+              >
+
+            </div>
+
+          </div>
+
+          <!-- SEARCH BUTTON -->
+          <button
+            type="button"
+            class="p8-jobs-btn-primary"
+            (click)="searchJobs()"
+            [disabled]="loading()"
+          >
+
+            <span aria-hidden="true">⌕</span>
+
+            <span>
+              {{ loading() ? 'Searching...' : 'Search jobs' }}
+            </span>
+
+            <span aria-hidden="true">→</span>
+
+          </button>
+
+        </div>
+
+        <!-- FILTER TOOLBAR -->
+        <div class="p8-jobs-filter-toolbar">
+
+          <div class="p8-filter-toolbar-left">
+
+            <span class="p8-filter-label">
+              Refine your search
+            </span>
+
+            <div class="p8-filter-select-wrap">
+
+              <span aria-hidden="true">◷</span>
+
+              <select
+                id="p8-job-type"
+                [ngModel]="type()"
+                (ngModelChange)="onTypeChange($event)"
+                aria-label="Employment type"
+              >
+
+                <option value="">
+                  All employment types
+                </option>
+
+                <option
+                  *ngFor="let employmentType of types"
+                  [value]="employmentType"
+                >
+                  {{ employmentType.replace('_', ' ') }}
+                </option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+          <button
+            type="button"
+            class="p8-jobs-btn-clear"
+            (click)="clear()"
+            [disabled]="loading()"
+          >
+            Clear filters
+            <span aria-hidden="true">×</span>
+          </button>
+
+        </div>
+
+        <!-- SEARCH FOOTER -->
+        <div class="p8-jobs-search-footer">
+
+          <span>
+            <span class="p8-footer-dot"></span>
+            Explore opportunities from multiple job sources
+          </span>
+
+          <span>
+            Smart matching · Global opportunities
+          </span>
+
+        </div>
+
+      </section>
+
+      <!-- RESULTS HEADER -->
+      <div
+        class="p8-jobs-results-header"
+        *ngIf="searchSubmitted()"
+      >
+
+        <div class="p8-jobs-results-title">
+
+          <span
+            class="p8-jobs-results-accent"
+            aria-hidden="true"
+          ></span>
+
+        </div>
+
+        <!-- PAGE SIZE SELECTOR -->
+        <div
+          class="p8-jobs-page-size"
+          *ngIf="!loading() && !error() && filtered().length > 0"
+        >
+
+          <label for="p8-page-size">Show</label>
+
+          <select
+            id="p8-page-size"
+            [ngModel]="pageSize()"
+            (ngModelChange)="onPageSizeChange($event)"
+          >
+            <option [ngValue]="6">6</option>
+            <option [ngValue]="9">9</option>
+            <option [ngValue]="12">12</option>
+            <option [ngValue]="18">18</option>
+          </select>
+
+          <span>per page</span>
+
+        </div>
+
+      </div>
+
+      <!-- LOADING STATE -->
+      <div
+        *ngIf="searchSubmitted() && loading()"
+        class="p8-jobs-state"
+        role="status"
+        aria-live="polite"
+      >
+
+        <div
+          class="p8-jobs-spinner"
+          aria-hidden="true"
+        ></div>
+
+        <h3>Finding Opportunities</h3>
+
+        <p>
+          We're searching available vacancies.
+          Please wait a moment.
+        </p>
+
+      </div>
+
+      <!-- ERROR STATE -->
+      <div
+        *ngIf="searchSubmitted() && !loading() && error()"
+        class="p8-jobs-state"
+        role="alert"
+      >
+
+        <div
+          class="p8-jobs-state-icon p8-jobs-error-icon"
+          aria-hidden="true"
+        >
+          !
+        </div>
+
+        <h3>Something Went Wrong</h3>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="p8-jobs-btn p8-jobs-btn-primary"
+          (click)="searchJobs()"
+        >
+          Try Again
+          <span aria-hidden="true">→</span>
+        </button>
+
+      </div>
+
+      <!-- JOB LISTING GRID -->
+      <div
+        class="p8-jobs-grid"
+        *ngIf="
+          searchSubmitted() &&
+          !loading() &&
+          !error() &&
+          pageItems().length > 0
+        "
+        aria-label="Available job listings"
+      >
+
+        <article
+          class="p8-jobs-card"
+          *ngFor="let job of pageItems(); trackBy: trackJob"
+        >
+
+          <!-- JOB TYPE AND WORKPLACE -->
+          <div class="p8-jobs-card-top">
+
+            <span class="p8-jobs-card-chip">
+              {{ job.employmentType || 'Open Position' }}
+            </span>
+
+            <span
+              class="p8-jobs-card-workplace"
+              *ngIf="job.workplace && job.workplace !== job.employmentType"
+            >
+              {{ job.workplace }}
+            </span>
+
+          </div>
+
+          <!-- JOB TITLE AND COMPANY -->
+          <div class="p8-jobs-card-heading">
+
+            <h3>
+              <a [routerLink]="['/jobs', job.id]">
+                {{ job.title }}
+              </a>
+            </h3>
+
+            <p class="p8-jobs-card-company">
+              {{ job.company }}
+            </p>
+
+          </div>
+
+          <!-- JOB LOCATION -->
+          <div class="p8-jobs-card-location">
+
+            <span aria-hidden="true">⌖</span>
+
+            {{ job.location || 'Location not specified' }}
+
+          </div>
+
+          <!-- JOB DESCRIPTION -->
+          <p class="p8-jobs-card-description">
+            {{ (job.description || '') | slice:0:160
+            }}{{ (job.description || '').length > 160 ? '…' : '' }}
+          </p>
+
+          <!-- JOB DETAILS LINK -->
+          <div class="p8-jobs-card-footer">
+
+            <a
+              [routerLink]="['/jobs', job.id]"
+              class="p8-jobs-card-link"
+              [attr.aria-label]="'View details for ' + job.title"
+            >
+              View Job Details
+              <span aria-hidden="true">→</span>
+            </a>
+
+          </div>
+
+        </article>
+
+      </div>
+
+      <!-- EMPTY SEARCH RESULTS -->
+      <div
+        class="p8-jobs-state p8-jobs-empty-state"
+        *ngIf="
+          searchSubmitted() &&
+          !loading() &&
+          !error() &&
+          filtered().length === 0
+        "
+      >
+
+        <div
+          class="p8-jobs-state-icon"
+          aria-hidden="true"
+        >
+          ⌕
+        </div>
+
+        <h3>No Matching Opportunities</h3>
+
+        <p>
+          We couldn't find any vacancies matching your search.
+          Try changing your keywords or search preferences.
+        </p>
+
+        <button
+          type="button"
+          class="p8-jobs-btn p8-jobs-btn-primary"
+          (click)="clear()"
+        >
+          Clear Search
+          <span aria-hidden="true">→</span>
+        </button>
+
+      </div>
+
+      <!-- PAGINATION -->
+      <nav
+        class="p8-jobs-pagination"
+        *ngIf="
+          searchSubmitted() &&
+          !loading() &&
+          !error() &&
+          filtered().length > 0 &&
+          totalPages() > 1
+        "
+        aria-label="Job results pagination"
+      >
+
+        <button
+          type="button"
+          class="p8-jobs-pagination-nav"
+          (click)="previousPage()"
+          [disabled]="page() === 1"
+          aria-label="Go to previous page"
+        >
+          ← Previous
+        </button>
+
+        <button
+          type="button"
+          *ngFor="let pageNumber of pageNumbers()"
+          (click)="goToPage(pageNumber)"
+          [class.active]="page() === pageNumber"
+          [attr.aria-current]="page() === pageNumber ? 'page' : null"
+          [attr.aria-label]="'Go to page ' + pageNumber"
+        >
+          {{ pageNumber }}
+        </button>
+
+        <button
+          type="button"
+          class="p8-jobs-pagination-nav"
+          (click)="nextPage()"
+          [disabled]="page() === totalPages()"
+          aria-label="Go to next page"
+        >
+          Next →
+        </button>
+
+      </nav>
+
+      <!-- RESULTS RANGE -->
+      <p
+        class="p8-jobs-pagination-info"
+        *ngIf="
+          searchSubmitted() &&
+          !loading() &&
+          !error() &&
+          filtered().length > 0
+        "
+        aria-live="polite"
+      >
+        Showing
+        <strong>{{ resultStart() }}–{{ resultEnd() }}</strong>
+        of
+        <strong>{{ filtered().length }}</strong>
+        opportunities
+      </p>
+
+    </div>
+
+  </section>
+
+</main>

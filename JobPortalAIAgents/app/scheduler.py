@@ -31,8 +31,9 @@ from app.models import JobPosting, SearchRequest, Source
 from app.ai_matching.agents.job_search_agent import DEFAULT_SOURCES
 from app.alerts import AlertSender
 from app.tasks import ingest_source_task, expire_stale_jobs
-from app.adapters import ADAPTERS
-from app.ai_matching.ingestion.ingestion_service import EXTENDED
+
+# Unified provider registry.
+from app.adapters import get_provider_codes
 
 logger = logging.getLogger(__name__)
 
@@ -199,6 +200,9 @@ def enqueue_sources():
     """
     Find enabled sources and enqueue their ingestion tasks
     using Celery workers.
+
+    Only providers registered in the unified registry
+    are eligible for ingestion.
     """
 
     with SessionLocal() as db:
@@ -212,28 +216,41 @@ def enqueue_sources():
 
     queued = []
 
-    available_sources = set(ADAPTERS) | set(EXTENDED)
+    # Single source of truth for supported providers.
+    available_sources = get_provider_codes()
 
     for code in codes:
-        if code not in available_sources:
+
+        provider_code = (code or "").strip().upper()
+
+        if not provider_code:
+            continue
+
+        if provider_code not in available_sources:
             logger.warning(
                 "Skipping unsupported job source: %s",
-                code,
+                provider_code,
             )
             continue
 
         try:
-            task = ingest_source_task.delay(code)
+            task = ingest_source_task.delay(provider_code)
 
             queued.append({
-                "source": code,
+                "source": provider_code,
                 "task_id": task.id,
             })
+
+            logger.info(
+                "Queued ingestion for provider: %s (task: %s)",
+                provider_code,
+                task.id,
+            )
 
         except Exception:
             logger.exception(
                 "Failed to enqueue source: %s",
-                code,
+                provider_code,
             )
 
     logger.info(
@@ -287,7 +304,7 @@ def register_v5_schedule():
         trigger="cron",
         hour=2,
         minute=15,
-        timezone=timezone.utc,
+        timezone="UTC",
         id="v5_daily_intelligence",
         replace_existing=True,
         max_instances=1,
@@ -395,5 +412,3 @@ def stop():
     if scheduler.running:
         scheduler.shutdown(wait=False)
         logger.info("Background scheduler stopped")
-
-

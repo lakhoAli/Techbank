@@ -24,7 +24,7 @@ def build_verify_setting(verify_ssl: str) -> object:
     Set VERIFY_SSL=false in .env to disable verification entirely (not
     recommended, but sometimes the only option on locked-down networks).
     """
-    if (verify_ssl or "").strip().lower() in {"false", "0", "no", "off"}:
+    if str(verify_ssl if verify_ssl is not None else "").strip().lower() in {"false", "0", "no", "off"}:
         logger.warning("SSL certificate verification is DISABLED (VERIFY_SSL=false).")
         return False
     try:

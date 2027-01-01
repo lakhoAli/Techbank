@@ -11,6 +11,7 @@ from datetime import datetime
 from urllib.parse import urlencode
 from uuid import UUID
 
+from fastapi import Request
 from fastapi import (
     FastAPI,
     APIRouter,
@@ -42,7 +43,7 @@ from app.chat import JobChatAgent
 from app.config import DATA_DIR, DB_PATH, Settings
 from app.database import TrackerDatabase
 from app.middleware import RateLimitMiddleware, SafetyPathGuardMiddleware
-from app.models import CandidateProfile
+from app.models import CandidateProfile, SearchRequest
 from app.net import close_shared_client
 from app.profile import load_startup_profile
 from app.runtime import Runtime
@@ -333,8 +334,8 @@ def create_job(
 # =========================================================
 
 @job_router.get("/api/jobs/search")
-@job_router.get("/api/jobs")
-def jobs(
+async def jobs(
+    request: Request,
     keyword: str | None = None,
     country_code: str | None = None,
     source_id: UUID | None = None,
@@ -482,8 +483,103 @@ def jobs(
         .limit(page_size)
     ).all()
 
+
+    # -----------------------------------------------------
+    # PUBLIC_LIVE fallback
+    # Existing database results always take priority.
+    # -----------------------------------------------------
+    live_items = None
+
+    unsupported_live_filters = any([
+        source_id is not None,
+        work_mode is not None,
+        min_salary is not None,
+        max_salary is not None,
+        salary_currency is not None,
+        job_type is not None,
+        experience_level is not None,
+        min_experience_years is not None,
+        max_experience_years is not None,
+        visa_sponsorship is not None,
+        skills is not None,
+        posted_after is not None,
+        exclude_duplicates,
+    ])
+
+    if total == 0 and keyword and not unsupported_live_filters:
+        runtime = getattr(request.app.state, "runtime", None)
+
+        if runtime is None or runtime.search_agent is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Live job search is not initialized."
+            )
+
+        search_request = SearchRequest(
+            keywords=keyword.strip(),
+            location=city or "",
+            country=country_code or "",
+            remote_only=True if remote_only else None,
+            fan_out=False,
+            limit=100,
+        )
+
+        try:
+            # Public searches must not use the startup candidate's profile.
+            external_jobs = await runtime.search_agent.search(
+                search_request,
+                CandidateProfile(name="Public Search", headline="", current_title=""),
+                persist=False,
+            )
+        except Exception as exc:
+            logging.getLogger(__name__).exception(
+                "PUBLIC_LIVE job search failed."
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="External job search is temporarily unavailable."
+            ) from exc
+
+        normalized_items = []
+
+        for job in external_jobs:
+            normalized_items.append({
+                "id": job.id,
+                "source_id": None,
+                "external_id": job.id,
+                "title": job.title,
+                "company_name": job.company,
+                "description": job.description,
+                "job_url": job.apply_url or job.url,
+                "country_code": country_code.upper() if country_code else None,
+                "location_id": None,
+                "job_type": None,
+                "work_mode": job.work_type.upper() if job.work_type else None,
+                "experience_level": None,
+                "min_experience_years": None,
+                "max_experience_years": None,
+                "min_salary": None,
+                "max_salary": None,
+                "salary_currency": None,
+                "skills": [],
+                "visa_sponsorship": None,
+                "is_remote": job.remote,
+                "posted_at": job.posted_date,
+                "status": "ACTIVE",
+                "created_at": None,
+                "source": job.source,
+                "location": job.location,
+                "apply_url": job.apply_url,
+                "salary": job.salary,
+                "quick_score": job.quick_score,
+            })
+
+        total = len(normalized_items)
+        start = (page - 1) * page_size
+        live_items = normalized_items[start:start + page_size]
+
     return {
-        "items": [
+        "items": live_items if live_items is not None else [
             JobOut.model_validate(item)
             for item in items
         ],
@@ -500,7 +596,7 @@ def jobs(
 # JOB DETAILS
 # =========================================================
 
-@job_router.get("/api/jobs/{job_id}", response_model=JobOut)
+@job_router.get("/api/jobs/{job_id}", response_model=JobOut, operation_id="get_global_job_by_id")
 def get_job(
     job_id: UUID,
     db: Session = Depends(get_db),
@@ -1090,6 +1186,12 @@ app.add_middleware(
 # ROUTER REGISTRATION
 # =========================================================
 
+# Register Global Job Tracker first.
+# Static routes such as /api/jobs/search must precede
+# parameterized routes such as /api/jobs/{job_id}.
+app.include_router(job_router)
+app.include_router(platform_router)
+
 # Core
 app.include_router(core_router)
 app.include_router(recruitment_router)
@@ -1108,12 +1210,7 @@ app.include_router(automation_router)
 app.include_router(screening_router)
 app.include_router(marketplace_router)
 
-# Job Tracker
-app.include_router(job_router)
-app.include_router(platform_router)
 
-
-# =========================================================
 # APPLICATION HEALTH
 # =========================================================
 

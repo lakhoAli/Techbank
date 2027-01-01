@@ -662,16 +662,16 @@ class Location(Identified, Base):
 
 
 class Job(Identified, Base):
-    __tablename__ = "jobs"
+    __tablename__ = "global_jobs"
 
     __table_args__ = (
         UniqueConstraint(
             "source_id",
             "external_id",
-            name="uq_jobs_source_external_id",
+            name="uq_global_jobs_source_external_id",
         ),
         Index(
-            "ix_jobs_country_status",
+            "ix_global_jobs_country_status",
             "country_code",
             "status",
         ),
@@ -840,18 +840,18 @@ class Job(Identified, Base):
 
 
 class Application(Identified, Base):
-    __tablename__ = "applications"
+    __tablename__ = "global_applications"
 
     __table_args__ = (
         UniqueConstraint(
             "job_id",
             "user_sub",
-            name="uq_applications_job_user",
+            name="uq_global_applications_job_user",
         ),
     )
 
     job_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("jobs.id", ondelete="CASCADE"),
+        ForeignKey("global_jobs.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )

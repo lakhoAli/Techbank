@@ -65,11 +65,7 @@ import { RouterLink } from '@angular/router';
 
             <div class="p8-staffing-logo-card">
 
-              <img
-                src="assets/images/TechBankGlobal.png"
-                alt="TechBank Global company logo"
-                class="p8-staffing-logo"
-              >
+
 
               <span>
                 PAKISTAN TALENT TO THE WORLD
@@ -435,10 +431,6 @@ import { RouterLink } from '@angular/router';
 
             <div class="p8-staffing-highlight-card">
 
-              <img
-                src="assets/images/TechBankGlobal.png"
-                alt="TechBank Global logo"
-              >
 
               <span>
                 PAKISTAN TALENT TO THE WORLD

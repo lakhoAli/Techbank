@@ -55,11 +55,7 @@ import { map } from 'rxjs';
 
             <div class="p8-info-logo-card">
 
-              <img
-                src="assets/images/TechBankGlobal.png"
-                alt="TechBank Global company logo"
-                class="p8-info-logo"
-              >
+
 
               <span class="p8-info-logo-caption">
                 PAKISTAN TALENT TO THE WORLD
@@ -239,10 +235,6 @@ import { map } from 'rxjs';
 
             <div class="p8-info-employer-card">
 
-              <img
-                src="assets/images/TechBankGlobal.png"
-                alt="TechBank Global logo"
-              >
 
               <span>
                 PAKISTAN TALENT TO THE WORLD

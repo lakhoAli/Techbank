@@ -19,10 +19,11 @@ from typing import Dict, List, Optional, Set
 
 from app.ai_matching.agents.match_agent import MatchAgent
 from app.config import Settings
+from app.job_platform.deduplication import deduplicate_jobs
 from app.countries import country_by_code, filter_jobs_by_country
 from app.database import TrackerDatabase
 from app.models import CandidateProfile, JobPosting, SearchRequest
-from app.services.job_boards import ALL_PROVIDERS
+from app.job_platform.providers import build_search_providers
 from app.services.job_boards.base import (
     JobBoardProvider,
     detect_work_type,
@@ -104,9 +105,7 @@ class JobSearchAgent:
         self.db = db
         self.store = JobStore(db)
         self.match_agent = match_agent or MatchAgent(settings)
-        self.providers: Dict[str, JobBoardProvider] = {
-            provider.name: provider(settings) for provider in ALL_PROVIDERS
-        }
+        self.providers: Dict[str, JobBoardProvider] = build_search_providers(settings)
 
     def available_sources(self) -> List[Dict[str, object]]:
         """Metadata for the UI: which boards are available/configured."""
@@ -123,7 +122,10 @@ class JobSearchAgent:
         ]
 
     async def search(
-        self, request: SearchRequest, profile: CandidateProfile
+        self,
+        request: SearchRequest,
+        profile: CandidateProfile,
+        persist: bool = True,
     ) -> List[JobPosting]:
         """Query the selected boards, dedupe, filter, sanitize, rank, persist."""
         sources = request.sources or DEFAULT_SOURCES
@@ -155,7 +157,7 @@ class JobSearchAgent:
                 tasks.append(self._safe_search(provider, variant))
 
         batches = await asyncio.gather(*tasks) if tasks else []
-        jobs = self._dedupe([job for batch in batches for job in batch])
+        jobs = deduplicate_jobs([job for batch in batches for job in batch])
 
         # Central work-type detection (onsite / hybrid / remote) for every
         # job, regardless of which board it came from.
@@ -196,7 +198,33 @@ class JobSearchAgent:
             job.description = sanitize_untrusted_text(job.description)
 
         boost_companies = self._boost_companies()
-        feedback = self.db.feedback_scores() if self.db else {}
+        # Aggregate existing SQLite feedback records by company.
+        # TrackerDatabase exposes get_feedback(), not feedback_scores().
+        feedback = {}
+        if self.db:
+            try:
+                for entry in self.db.get_feedback(limit=5000):
+                    company_name = str(entry.get("company") or "").strip().lower()
+                    direction = str(entry.get("direction") or "").strip().lower()
+
+                    if not company_name:
+                        continue
+
+                    if direction in {
+                        "up", "like", "liked", "positive",
+                        "thumbs_up", "thumbsup", "upvote", "1"
+                    }:
+                        feedback[company_name] = feedback.get(company_name, 0.0) + 1.0
+
+                    elif direction in {
+                        "down", "dislike", "disliked", "negative",
+                        "thumbs_down", "thumbsdown", "downvote", "-1"
+                    }:
+                        feedback[company_name] = feedback.get(company_name, 0.0) - 1.0
+
+            except Exception:
+                logger.exception("Unable to load company feedback; continuing without feedback scores.")
+                feedback = {}
         for job in jobs:
             company = job.company.lower().strip()
             net = feedback.get(company, 0.0)
@@ -215,7 +243,8 @@ class JobSearchAgent:
         jobs.sort(key=lambda job: (job.quick_score or 0.0), reverse=True)
         jobs = jobs[:MAX_RESULTS]
 
-        self.store.add(jobs)
+        if persist:
+            self.store.add(jobs)
         logger.info(
             "Job search returned %d unique jobs from %d queries across: %s",
             len(jobs),
@@ -228,15 +257,28 @@ class JobSearchAgent:
         self, provider: JobBoardProvider, request: SearchRequest
     ) -> List[JobPosting]:
         try:
+            # Use named arguments to prevent positional type mismatches.
+            # Public search inputs are normalized before reaching providers.
+            keywords = request.keywords if isinstance(request.keywords, str) else ""
+            location = request.location if isinstance(request.location, str) else ""
+            country = request.country if isinstance(request.country, str) else ""
+
             return await provider.search(
-                request.keywords,
-                request.location,
-                False,  # fetch every work type; the agent filters centrally
-                request.limit,
-                country=request.country,
+                keywords=keywords.strip(),
+                location=location.strip(),
+                remote_only=False,  # Filter work arrangements centrally.
+                limit=request.limit,
+                country=country.strip(),
             )
-        except Exception as exc:
-            logger.warning("Job board '%s' failed: %s", provider.name, exc)
+        except Exception:
+            logger.exception(
+                "Job board '%s' failed. Provider search argument types: "
+                "keywords=%s, location=%s, country=%s",
+                provider.name,
+                type(request.keywords).__name__,
+                type(request.location).__name__,
+                type(request.country).__name__,
+            )
             return []
 
     def _build_queries(
@@ -317,14 +359,14 @@ class JobSearchAgent:
             seen.add(key)
             unique.append(job)
         return unique
-    
+
     def get_external_search_links(
         self,
         request: SearchRequest,
         profile: CandidateProfile,
     ) -> List[Dict[str, str]]:
         """Build external LinkedIn job-search links."""
-        
+
         logger.info("[JobSearchAgent] Generating external search links")
         queries = self._build_queries(request, profile)
         logger.info("[JobSearchAgent] LinkedIn queries: %s", queries)
@@ -335,9 +377,7 @@ class JobSearchAgent:
             queries=queries,
             location=request.location,
         )
-        
+
         logger.info("[JobSearchAgent] LinkedIn links generated: %d", len(links))
-        
+
         return links
-
-

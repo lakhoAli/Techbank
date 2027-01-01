@@ -1,0 +1,281 @@
+
+<main class="p8-job-details-page">
+
+  <!-- JOB DETAILS CONTENT -->
+  <section class="p8-job-details-section">
+
+    <div class="p8-container">
+<!-- BACK TO JOB LISTINGS -->
+<div class="p8-job-details-back">
+  <a
+    routerLink="/jobs"
+    class="p8-job-details-back-link"
+  >
+    <span aria-hidden="true">←</span>
+    Back to Job Listings
+  </a>
+</div>
+      <!-- LOADING -->
+      <div
+        *ngIf="loading()"
+        class="p8-job-details-state"
+        role="status"
+        aria-live="polite"
+      >
+
+        <div class="p8-job-details-spinner"></div>
+
+        <h2>Loading Job Details</h2>
+
+        <p>
+          Please wait while we retrieve
+          the vacancy information.
+        </p>
+
+      </div>
+
+      <!-- ERROR -->
+      <div
+        *ngIf="!loading() && error()"
+        class="p8-job-details-state"
+        role="alert"
+      >
+
+        <div class="p8-job-details-state-icon p8-job-details-error-icon">
+          !
+        </div>
+
+        <h2>Unable to Load Job</h2>
+
+        <p>
+          We couldn't retrieve the vacancy details.
+          Please try again.
+        </p>
+
+        <button
+          type="button"
+          class="p8-job-details-btn p8-job-details-btn-primary"
+          (click)="load()"
+        >
+          Retry Loading
+        </button>
+
+      </div>
+
+      <!-- NOT FOUND -->
+      <div
+        *ngIf="!loading() && !error() && !job()"
+        class="p8-job-details-state"
+      >
+
+        <div class="p8-job-details-state-icon">
+          ?
+        </div>
+
+        <h2>Job Not Found</h2>
+
+        <p>
+          This vacancy may have been removed
+          or is no longer available.
+        </p>
+
+        <a
+          routerLink="/jobs"
+          class="p8-job-details-btn p8-job-details-btn-primary"
+        >
+          Browse Available Jobs →
+        </a>
+
+      </div>
+
+      <!-- JOB CONTENT -->
+      <ng-container *ngIf="!loading() && !error() && job() as j">
+
+        <!-- JOB SUMMARY -->
+        <div class="p8-job-details-summary">
+
+          <div class="p8-job-details-summary-main">
+
+            <span class="p8-job-details-eyebrow">
+              CAREER OPPORTUNITY
+            </span>
+
+            <h2>{{ j.title }}</h2>
+
+            <p class="p8-job-details-company">
+              {{ j.company }}
+              <span aria-hidden="true">·</span>
+              {{ j.location }}
+            </p>
+
+            <div class="p8-job-details-tags">
+
+              <span *ngIf="j.employmentType">
+                {{ j.employmentType }}
+              </span>
+
+              <span
+                *ngIf="
+                  j.workplace &&
+                  j.workplace !== j.employmentType
+                "
+              >
+                {{ j.workplace }}
+              </span>
+
+              <span *ngIf="j.salary">
+                {{ j.salary }}
+              </span>
+
+            </div>
+
+          </div>
+
+       <div class="p8-job-details-summary-action">
+
+  <a
+    *ngIf="j.origin === 'external' && j.externalApplyUrl"
+    [href]="j.externalApplyUrl"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="p8-job-details-btn p8-job-details-btn-primary"
+  >
+    Apply on Original Job Board →
+  </a>
+
+  <a
+    *ngIf="j.origin === 'internal'"
+    [routerLink]="['/jobs', j.id, 'apply']"
+    class="p8-job-details-btn p8-job-details-btn-primary"
+  >
+    Apply for This Job →
+  </a>
+
+  <span
+    *ngIf="j.origin === 'external' && !j.externalApplyUrl"
+    class="p8-job-details-unavailable"
+  >
+    Application link unavailable
+  </span>
+
+</div>
+
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="p8-job-details-main-grid">
+
+          <!-- LEFT DETAILS -->
+          <div class="p8-job-details-content">
+
+            <!-- DESCRIPTION -->
+            <article class="p8-job-details-card">
+
+              <h2>About This Role</h2>
+
+              <p class="p8-job-details-description">
+                {{
+                  j.description ||
+                  'Contact the recruitment team for more details about this role.'
+                }}
+              </p>
+
+            </article>
+
+            <!-- REQUIREMENTS -->
+            <article
+              class="p8-job-details-card"
+              *ngIf="j.requirements?.length"
+            >
+
+              <h2>Job Requirements</h2>
+
+              <ul class="p8-job-details-requirements">
+
+                <li *ngFor="let requirement of j.requirements">
+                  {{ requirement }}
+                </li>
+
+              </ul>
+
+            </article>
+
+            <!-- SKILLS -->
+            <article
+              class="p8-job-details-card"
+              *ngIf="j.skills?.length"
+            >
+
+              <h2>Required Skills</h2>
+
+              <div class="p8-job-details-skills">
+
+                <span *ngFor="let skill of j.skills">
+                  {{ skill }}
+                </span>
+
+              </div>
+
+            </article>
+
+          </div>
+
+          <!-- RIGHT APPLICATION PANEL -->
+          <aside class="p8-job-details-sidebar">
+
+           <a
+  *ngIf="j.origin === 'external' && j.externalApplyUrl"
+  [href]="j.externalApplyUrl"
+  target="_blank"
+  rel="noopener noreferrer"
+  class="p8-job-details-btn p8-job-details-btn-primary"
+>
+  Apply on Original Job Board →
+</a>
+
+<a
+  *ngIf="j.origin === 'internal'"
+  [routerLink]="['/jobs', j.id, 'apply']"
+  class="p8-job-details-btn p8-job-details-btn-primary"
+>
+  Continue to Apply →
+</a>
+
+<span
+  *ngIf="j.origin === 'external' && !j.externalApplyUrl"
+  class="p8-job-details-unavailable"
+>
+  Application link unavailable
+</span>
+
+            <!-- SUPPORT CARD -->
+            <div class="p8-job-details-support-card">
+
+
+
+              <h3>
+                Need more information?
+              </h3>
+
+              <p>
+                Contact TechBank Global
+                for general recruitment inquiries.
+              </p>
+
+              <a routerLink="/contact">
+                Contact Us →
+              </a>
+
+            </div>
+
+          </aside>
+
+        </div>
+
+      </ng-container>
+
+    </div>
+
+  </section>
+
+</main>

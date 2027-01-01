@@ -16,31 +16,6 @@ import { RouterLink } from '@angular/router';
           <!-- BRAND -->
           <div class="p8-footer-brand">
 
-            <a
-              routerLink="/"
-              class="p8-footer-logo"
-              aria-label="TechBank Global Home"
-            >
-
-              <div class="p8-footer-logo-image">
-                <img
-                  src="assets/images/TechBankGlobal.png"
-                  alt="TechBank Global company logo"
-                >
-              </div>
-
-              <div class="p8-footer-logo-text">
-                <strong>
-                  TechBank <span>Global</span>
-                </strong>
-
-                <small>
-                  PAKISTAN TALENT TO THE WORLD
-                </small>
-              </div>
-
-            </a>
-
             <p class="p8-footer-description">
               TechBank Global (Private) Limited connects
               international businesses with skilled Pakistani
@@ -127,25 +102,6 @@ import { RouterLink } from '@angular/router';
               </a>
 
             </div>
-
-            <div class="p8-footer-account-card">
-
-              <span>
-                READY FOR YOUR NEXT OPPORTUNITY?
-              </span>
-
-              <p>
-                Explore global career opportunities
-                or connect with us about
-                your hiring requirements.
-              </p>
-
-              <a routerLink="/contact">
-                Start a Conversation →
-              </a>
-
-            </div>
-
           </div>
 
         </div>

@@ -72,8 +72,11 @@ coverage/
 .history/
 *.bak*
 inayatalilakho.pdf
-/JobPortalAIAgents/PYTHON_BACKEND_FULL_AUDIT_SOURCE.txt
-/JobPortalAIAgents/PYTHON_MULTITENANT_DEPENDENCIES_SOURCE.txt
-/JobPortalAIAgents/PYTHON_PRIORITY_1_2_3_CURRENT_SOURCE.txt
-/JobPortalAIAgents/jobs_api_routes.txt
-/techbank-angular/frontend_services_full.txt
+
+JobPortalAIAgents/backup_job_platform_20270101_192906/
+JobPortalAIAgents/PYTHON_BACKEND_FULL_AUDIT_SOURCE.txt
+JobPortalAIAgents/PYTHON_MULTITENANT_DEPENDENCIES_SOURCE.txt
+JobPortalAIAgents/PYTHON_PRIORITY_1_2_3_CURRENT_SOURCE.txt
+JobPortalAIAgents/jobs_api_routes.txt
+JobPortalAIAgents/fix_global_tracker.py
+techbank-angular/frontend_services_full.txt
