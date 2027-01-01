@@ -40,7 +40,8 @@
 
     <p class="muted" *ngIf="loadingOverview">Loading overview...</p>
 
-    <p class="muted" *ngIf="!loadingOverview && !objectKeys(overview).length">
+    <p class="muted" *ngIf="!loadingOverview && !(overview | keyvalue).length">
+
       No overview data available.
     </p>
   </section>

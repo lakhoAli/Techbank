@@ -143,7 +143,7 @@ def _detect_years(text: str) -> Optional[int]:
 
 def _detect_skills(text: str) -> List[str]:
     """Detect skills using the same pattern dictionary as the Match Agent."""
-    from app.agents.match_agent import SKILL_PATTERNS, contains_any
+    from app.ai_matching.agents.match_agent import SKILL_PATTERNS, contains_any
 
     lowered = text.lower()
     return [
@@ -154,7 +154,7 @@ def _detect_skills(text: str) -> List[str]:
 
 
 def _detect_leadership(text: str) -> List[str]:
-    from app.agents.match_agent import contains_any
+    from app.ai_matching.agents.match_agent import contains_any
 
     lowered = text.lower()
     return [
@@ -168,7 +168,7 @@ def _detect_achievements(text: str) -> List[str]:
     """Extract quantified achievement bullets from the resume text."""
     achievements: List[str] = []
     for raw_line in text.splitlines():
-        line = raw_line.strip().lstrip("●•*-·| ").strip()
+        line = raw_line.strip().lstrip("â—â€¢*-Â·| ").strip()
         if not (25 < len(line) < 220):
             continue
         if not re.search(r"\d", line):
@@ -242,3 +242,4 @@ def build_profile_from_resume(
     profile.resume_text = text
     profile.resume_loaded = True
     return profile, info
+

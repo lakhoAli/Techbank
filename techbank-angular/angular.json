@@ -1,45 +1,59 @@
 {
-  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
-  "version": 1,
-  "projects": {
-    "techbank-angular": {
-      "projectType": "application",
-      "root": "",
-      "sourceRoot": "src",
-      "architect": {
-        "build": {
-          "builder": "@angular-devkit/build-angular:application",
-          "options": {
-            "outputPath": "dist/techbank-angular",
-            "index": "src/index.html",
-            "browser": "src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
-            "tsConfig": "tsconfig.json",
-            "assets": [
-              {
-                "glob": "**/*",
-                "input": "src/assets",
-                "output": "assets"
-              }
-            ],
-            "styles": [
-              "src/styles.css"
-            ]
-          }
-        },
-        "serve": {
-          "builder": "@angular-devkit/build-angular:dev-server",
-          "options": {
-            "buildTarget": "techbank-angular:build",
-            "proxyConfig": "proxy.conf.json"
-          }
-        }
-      }
-    }
-  },
-  "cli": {
-    "analytics": "a10cdbd1-5f31-4673-b614-e74268f4efa6"
-  }
+    "$schema":  "./node_modules/@angular/cli/lib/config/schema.json",
+    "version":  1,
+    "projects":  {
+                     "techbank-angular":  {
+                                              "projectType":  "application",
+                                              "root":  "",
+                                              "sourceRoot":  "src",
+                                              "architect":  {
+                                                                "build":  {
+                                                                              "builder":  "@angular-devkit/build-angular:application",
+                                                                              "options":  {
+                                                                                              "outputPath":  "dist/techbank-angular",
+                                                                                              "index":  "src/index.html",
+                                                                                              "browser":  "src/main.ts",
+                                                                                              "polyfills":  [
+                                                                                                                "zone.js"
+                                                                                                            ],
+                                                                                              "tsConfig":  "tsconfig.json",
+                                                                                              "assets":  [
+                                                                                                             {
+                                                                                                                 "glob":  "**/*",
+                                                                                                                 "input":  "src/assets",
+                                                                                                                 "output":  "assets"
+                                                                                                             }
+                                                                                                         ],
+                                                                                              "styles":  [
+                                                                                                             "src/styles.css"
+                                                                                                         ]
+                                                                                          },
+                                                                              "configurations":  {
+                                                                                                     "production":  {
+                                                                                                                        "optimization":  true,
+                                                                                                                        "outputHashing":  "all",
+                                                                                                                        "sourceMap":  false,
+                                                                                                                        "extractLicenses":  true
+                                                                                                                    },
+                                                                                                     "development":  {
+                                                                                                                         "optimization":  false,
+                                                                                                                         "extractLicenses":  false,
+                                                                                                                         "sourceMap":  true
+                                                                                                                     }
+                                                                                                 },
+                                                                              "defaultConfiguration":  "production"
+                                                                          },
+                                                                "serve":  {
+                                                                              "builder":  "@angular-devkit/build-angular:dev-server",
+                                                                              "options":  {
+                                                                                              "buildTarget":  "techbank-angular:build",
+                                                                                              "proxyConfig":  "proxy.conf.json"
+                                                                                          }
+                                                                          }
+                                                            }
+                                          }
+                 },
+    "cli":  {
+                "analytics":  "7867a584-4de7-45a7-92e9-931932c2a1ea"
+            }
 }

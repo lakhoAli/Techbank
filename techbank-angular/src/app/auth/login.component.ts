@@ -2,16 +2,22 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import {  NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-
 import { AuthService } from '../core/auth.service';
 
 @Component({
   standalone: true,
   selector: 'app-login',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, NgIf],
   template: `
     <section class="auth-card">
+
+      <a routerLink="/" class="auth-home-link">
+        <span aria-hidden="true">←</span>
+        Back to Home
+      </a>
+
       <h1>Welcome back</h1>
       <p>Sign in to TechBank Global</p>
 
@@ -58,6 +64,7 @@ import { AuthService } from '../core/auth.service';
         New here?
         <a routerLink="/register">Create account</a>
       </p>
+
     </section>
   `,
   styles: [`
@@ -69,6 +76,23 @@ import { AuthService } from '../core/auth.service';
       border: 1px solid #e2eaf3;
       border-radius: 18px;
       box-shadow: 0 12px 35px rgba(25, 55, 90, .08);
+    }
+
+    .auth-home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #087de5;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      transition: color .2s ease;
+    }
+
+    .auth-home-link:hover {
+      color: #075bb0;
+      text-decoration: underline;
     }
 
     h1 {
@@ -184,9 +208,11 @@ export class LoginComponent {
   }
 
   private redirectByRole(role: string): void {
+    const normalizedRole = (role || '').trim().toLowerCase();
 
-    switch (role?.toLowerCase()) {
+    console.log('Redirecting user with role:', normalizedRole);
 
+    switch (normalizedRole) {
       case 'candidate':
         void this.router.navigateByUrl('/candidate');
         break;
@@ -201,7 +227,7 @@ export class LoginComponent {
 
       default:
         this.auth.logout();
-        this.error = 'Your account does not have a valid role. Please contact your administrator.';
+        this.error = `Unrecognized account role: ${normalizedRole || 'empty'}. Please contact your administrator.`;
         break;
     }
   }

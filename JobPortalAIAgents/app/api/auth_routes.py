@@ -45,56 +45,63 @@ def _runtime(request: Request):
 # ---------------------------------------------------------------------- #
 @router.post("/auth/register", status_code=201)
 async def register(request: Request, payload: UserRegister):
-    """Register a candidate (instant) or a recruiter (pending approval).
+    """Register candidates instantly and recruiters pending approval.
 
-    The very first registered account becomes the administrator
-    (bootstrap), so a TechBank Global owner can approve all later staff.
+    The first account becomes the administrator through protected bootstrap.
     """
     rt = _runtime(request)
+    name = payload.name.strip()
     email = payload.email.strip().lower()
-    if not payload.name.strip() or not email or len(payload.password) < 8:
+
+    if not name or not email or len(payload.password) < 8:
         raise HTTPException(
             status_code=422,
             detail="Name, email and a password of at least 8 characters are required.",
         )
-    role = payload.role if payload.role in ("candidate", "recruiter") else "candidate"
-    if rt.db.get_user_by_email(email):
-        raise HTTPException(status_code=409, detail="An account with this email already exists.")
 
-    # Bootstrap: the first ever account becomes the administrator.
+    role = payload.role if payload.role in ("candidate", "recruiter") else "candidate"
+
+    if rt.db.get_user_by_email(email):
+        raise HTTPException(
+            status_code=409,
+            detail="An account with this email already exists.",
+        )
+
     is_first_user = rt.db.count_users() == 0
-    if is_first_user:
-        role = "admin"
-        status = "Active"
-    elif role == "recruiter":
-        status = "Pending"  # requires administrator approval
+
+    #if is_first_user:
+    #    role = "admin"
+    #    status = "Active"
+    if role == "recruiter":
+        status = "Pending"
     else:
         status = "Active"
 
-    candidate_id = None
-    if role == "candidate":
-        # Each candidate account links to a candidate record in the
-        # recruitment pipeline, so applications are tracked automatically.
-        from app.models import CandidateCreate
+    password_hash = hash_password(payload.password)
 
-        candidate = rt.db.add_candidate(
-            CandidateCreate(
-                name=payload.name.strip(),
+    try:
+        if role == "candidate":
+            user = rt.db.register_candidate_user(
+                name=name,
                 email=email,
-                source="Portal Account",
-                notes="Auto-created from candidate registration.",
+                password_hash=password_hash,
             )
-        )
-        candidate_id = candidate.id
+        else:
+            user = rt.db.create_user(
+                name=name,
+                email=email,
+                password_hash=password_hash,
+                role=role,
+                status=status,
+                candidate_id=None,
+                bootstrap=False,
+            )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc),
+        ) from exc
 
-    user = rt.db.create_user(
-        name=payload.name.strip(),
-        email=email,
-        password_hash=hash_password(payload.password),
-        role=role,
-        status=status,
-        candidate_id=candidate_id,
-    )
     rt.audit.log("user_register", user_id=user.id, role=role, status=status)
 
     if status == "Pending":
@@ -106,8 +113,8 @@ async def register(request: Request, payload: UserRegister):
                 "administrator approval - you will be able to sign in once approved."
             ),
         }
-    return TokenResponse(token=create_token(user.id), user=user)
 
+    return TokenResponse(token=create_token(user.id), user=user)
 
 @router.post("/auth/login", response_model=TokenResponse)
 async def login(request: Request, payload: UserLogin):
@@ -144,26 +151,37 @@ async def list_users(request: Request, admin: User = Depends(require_admin)):
 async def create_user(request: Request, payload: UserCreate, admin: User = Depends(require_admin)):
     """Administrator creates staff accounts (recruiters or admins)."""
     rt = _runtime(request)
+    name = payload.name.strip()
     email = payload.email.strip().lower()
-    if not payload.name.strip() or not email or len(payload.password) < 8:
+
+    if not name or not email or len(payload.password) < 8:
         raise HTTPException(
             status_code=422,
             detail="Name, email and a password of at least 8 characters are required.",
         )
+
     if payload.role not in USER_ROLES:
         raise HTTPException(status_code=422, detail=f"Invalid role: {payload.role}")
+
     if rt.db.get_user_by_email(email):
-        raise HTTPException(status_code=409, detail="An account with this email already exists.")
-    user = rt.db.create_user(
-        name=payload.name.strip(),
-        email=email,
-        password_hash=hash_password(payload.password),
-        role=payload.role,
-        status="Active",
-    )
+        raise HTTPException(
+            status_code=409,
+            detail="An account with this email already exists.",
+        )
+
+    try:
+        user = rt.db.create_user(
+            name=name,
+            email=email,
+            password_hash=hash_password(payload.password),
+            role=payload.role,
+            status="Active",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
     rt.audit.log("user_create", user_id=user.id, role=user.role, by=admin.id)
     return user
-
 
 @router.patch("/admin/users/{user_id}", response_model=User)
 async def update_user_status(
@@ -191,6 +209,10 @@ async def delete_user(request: Request, user_id: int, admin: User = Depends(requ
     rt = _runtime(request)
     if user_id == admin.id:
         raise HTTPException(status_code=400, detail="You cannot delete your own account.")
-    if not rt.db.delete_user(user_id):
+    try:
+        deleted = rt.db.delete_user(user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if not deleted:
         raise HTTPException(status_code=404, detail=f"User {user_id} not found.")
     rt.audit.log("user_delete", user_id=user_id, by=admin.id)

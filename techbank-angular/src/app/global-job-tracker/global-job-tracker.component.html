@@ -1,0 +1,5 @@
+<div class="gjt-shell"><aside class="sidebar"><div class="brand"><span class="brand-icon">G</span><div><strong>Global Job Tracker</strong><small>INTELLIGENCE PLATFORM</small></div></div>
+<nav aria-label="Job tracker navigation"><a *ngFor="let item of nav" [routerLink]="item.path ? [item.path] : ['./']" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"><span class="nav-icon">{{item.icon}}</span>{{item.title}}</a></nav>
+<div class="sidebar-foot"><span class="status-dot"></span> FastAPI API<br><small>Angular feature</small></div></aside>
+<div class="workspace"><header class="topbar"><div><span class="eyebrow">RECRUITMENT OPERATIONS</span><h1>Global Job Tracker</h1></div><div class="auth"><label for="gjt-token">Access token (development)</label><input id="gjt-token" type="password" autocomplete="off" [(ngModel)]="tokenDraft" placeholder="Paste OIDC JWT"><button type="button" (click)="saveToken()">Save</button><button type="button" class="ghost" (click)="clearToken()">Clear</button></div></header>
+<main class="gjt-content"><router-outlet></router-outlet></main></div></div>

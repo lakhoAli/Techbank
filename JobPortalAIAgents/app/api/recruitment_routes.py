@@ -1,14 +1,14 @@
-"""Recruitment platform API for TechBank Global — with RBAC.
+"""Recruitment platform API for TechBank Global ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â with RBAC.
 
 Two sides:
-* Recruiter dashboard endpoints (/api/recruitment/...) — **recruiter or
+* Recruiter dashboard endpoints (/api/recruitment/...) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â **recruiter or
   admin role required** (enforced by the backend, not just the UI).
-* Public candidate portal endpoints (/api/portal/...) — browsing vacancies
+* Public candidate portal endpoints (/api/portal/...) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â browsing vacancies
   is public; applying and tracking applications requires a candidate
   account. Applications flow straight into the recruiter pipeline with an
   automatic AI match score.
 
-AI can recommend candidates but never automatically rejects them — moving a
+AI can recommend candidates but never automatically rejects them ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â moving a
 candidate to "Rejected" is always a human action.
 """
 
@@ -41,7 +41,7 @@ from app.models import (
     VacancyCreate,
     VacancyUpdate,
 )
-from app.recruitment import evaluate_candidate_for_vacancy
+
 from app.resume_parser import (
     MAX_UPLOAD_BYTES,
     analyze_resume_text,
@@ -106,7 +106,10 @@ async def create_candidate(
                 status_code=409,
                 detail=f"A candidate with this email already exists: {existing.name}.",
             )
-    candidate = rt.db.add_candidate(payload)
+    try:
+        candidate = rt.db.add_candidate(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     rt.audit.log("candidate_add", candidate_id=candidate.id, name=candidate.name, by=user.id)
     return candidate
 
@@ -122,7 +125,7 @@ async def update_candidate(
     try:
         updated = rt.db.update_candidate(candidate_id, fields)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     if updated is None:
         raise HTTPException(status_code=404, detail=f"Candidate {candidate_id} not found.")
     rt.audit.log("candidate_update", candidate_id=candidate_id, by=user.id)
@@ -134,10 +137,15 @@ async def delete_candidate(
     request: Request, candidate_id: int, user: User = Depends(require_recruiter)
 ):
     rt = _runtime(request)
-    if not rt.db.delete_candidate(candidate_id):
-        raise HTTPException(status_code=404, detail=f"Candidate {candidate_id} not found.")
-    rt.audit.log("candidate_delete", candidate_id=candidate_id, by=user.id)
+    try:
+        deleted = rt.db.delete_candidate(candidate_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Candidate {candidate_id} not found.")
+
+    rt.audit.log("candidate_delete", candidate_id=candidate_id, by=user.id)
 
 @router.post("/recruitment/candidates/{candidate_id}/resume")
 async def upload_candidate_resume(
@@ -205,7 +213,7 @@ async def evaluate_candidate(
     vacancy = rt.db.get_vacancy(vacancy_id)
     if vacancy is None:
         raise HTTPException(status_code=404, detail=f"Vacancy {vacancy_id} not found.")
-    result = evaluate_candidate_for_vacancy(
+    result = rt.matching_orchestrator.evaluate_candidate_for_vacancy(
         candidate.model_dump(), vacancy.model_dump()
     )
 
@@ -215,7 +223,7 @@ async def evaluate_candidate(
     for other_vacancy in rt.db.list_vacancies(status="Open"):
         if other_vacancy.id == vacancy_id:
             continue
-        other_result = evaluate_candidate_for_vacancy(
+        other_result = rt.matching_orchestrator.evaluate_candidate_for_vacancy(
             candidate.model_dump(), other_vacancy.model_dump()
         )
         if other_result["match_score"] >= 6:
@@ -277,7 +285,12 @@ async def delete_client(
     request: Request, client_id: int, user: User = Depends(require_recruiter)
 ):
     rt = _runtime(request)
-    if not rt.db.delete_client(client_id):
+    try:
+        deleted = rt.db.delete_client(client_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    if not deleted:
         raise HTTPException(status_code=404, detail=f"Client {client_id} not found.")
     rt.audit.log("client_delete", client_id=client_id, by=user.id)
 
@@ -306,7 +319,10 @@ async def create_vacancy(
         raise HTTPException(
             status_code=404, detail=f"Client {payload.client_id} not found."
         )
-    vacancy = rt.db.add_vacancy(payload)
+    try:
+        vacancy = rt.db.add_vacancy(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     rt.audit.log("vacancy_add", vacancy_id=vacancy.id, title=vacancy.title, by=user.id)
     return vacancy
 
@@ -334,7 +350,12 @@ async def delete_vacancy(
     request: Request, vacancy_id: int, user: User = Depends(require_recruiter)
 ):
     rt = _runtime(request)
-    if not rt.db.delete_vacancy(vacancy_id):
+    try:
+        deleted = rt.db.delete_vacancy(vacancy_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    if not deleted:
         raise HTTPException(status_code=404, detail=f"Vacancy {vacancy_id} not found.")
     rt.audit.log("vacancy_delete", vacancy_id=vacancy_id, by=user.id)
 
@@ -346,7 +367,10 @@ async def delete_vacancy(
 async def list_pipeline(
     request: Request, stage: str = "", user: User = Depends(require_recruiter)
 ):
-    return _runtime(request).db.list_pipeline(stage)
+    try:
+        return _runtime(request).db.list_pipeline(stage)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/recruitment/pipeline", response_model=PipelineEntry, status_code=201)
@@ -354,35 +378,58 @@ async def create_pipeline_entry(
     request: Request, payload: PipelineCreate, user: User = Depends(require_recruiter)
 ):
     rt = _runtime(request)
-    if rt.db.get_candidate(payload.candidate_id) is None:
+
+    candidate = rt.db.get_candidate(payload.candidate_id)
+    if candidate is None:
         raise HTTPException(
             status_code=404, detail=f"Candidate {payload.candidate_id} not found."
         )
-    if rt.db.get_vacancy(payload.vacancy_id) is None:
+
+    vacancy = rt.db.get_vacancy(payload.vacancy_id)
+    if vacancy is None:
         raise HTTPException(
             status_code=404, detail=f"Vacancy {payload.vacancy_id} not found."
         )
+
     try:
         entry = rt.db.add_pipeline(payload)
     except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc))
-    # Attach an AI match score automatically.
-    evaluation = evaluate_candidate_for_vacancy(
-        rt.db.get_candidate(payload.candidate_id).model_dump(),  # type: ignore[union-attr]
-        rt.db.get_vacancy(payload.vacancy_id).model_dump(),  # type: ignore[union-attr]
-    )
-    updated = rt.db.update_pipeline(
-        entry.id, PipelineUpdate(match_score=evaluation["match_score"])
-    )
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    match_score = None
+
+    try:
+        evaluation = rt.matching_orchestrator.evaluate_candidate_for_vacancy(
+            candidate.model_dump(),
+            vacancy.model_dump(),
+        )
+        match_score = evaluation["match_score"]
+
+        updated = rt.db.update_pipeline(
+            entry.id, PipelineUpdate(match_score=match_score)
+        )
+        if updated is not None:
+            entry = updated
+        else:
+            match_score = None
+
+    except Exception:
+        match_score = None
+        logger.exception(
+            "Pipeline match evaluation or score persistence failed "
+            "for pipeline entry %s",
+            entry.id,
+        )
+
     rt.audit.log(
         "pipeline_add",
         candidate_id=payload.candidate_id,
         vacancy_id=payload.vacancy_id,
         stage=payload.stage,
         by=user.id,
+        score=match_score,
     )
-    return updated or entry
-
+    return entry
 
 @router.patch("/recruitment/pipeline/{entry_id}", response_model=PipelineEntry)
 async def update_pipeline_entry(
@@ -392,6 +439,19 @@ async def update_pipeline_entry(
     user: User = Depends(require_recruiter),
 ):
     rt = _runtime(request)
+
+    update_data = (
+        fields.model_dump(exclude_unset=True)
+        if hasattr(fields, "model_dump")
+        else fields.dict(exclude_unset=True)
+    )
+
+    if "match_score" in update_data:
+        raise HTTPException(
+            status_code=422,
+            detail="Match score is calculated automatically and cannot be edited.",
+        )
+
     try:
         updated = rt.db.update_pipeline(entry_id, fields)
     except ValueError as exc:
@@ -421,7 +481,7 @@ async def delete_pipeline_entry(
 # ---------------------------------------------------------------------- #
 @router.get("/portal/vacancies", response_model=List[Vacancy])
 async def portal_vacancies(request: Request):
-    """Open TechBank Global positions — anyone can browse (no login needed)."""
+    """Open TechBank Global positions ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â anyone can browse (no login needed)."""
     return _runtime(request).db.list_vacancies(status="Open")
 
 
@@ -440,22 +500,27 @@ async def portal_apply(
     if vacancy is None or vacancy.status != "Open":
         raise HTTPException(status_code=404, detail="This position is no longer open.")
 
-    # Use the candidate record linked to the logged-in account.
-    candidate = rt.db.get_candidate(user.candidate_id) if user.candidate_id else None
-    if candidate is None:
-        candidate = rt.db.add_candidate(
-            CandidateCreate(
-                name=user.name,
-                email=user.email,
-                source="Portal Account",
-                notes=payload.message,
-            )
+    # Resolve the authenticated account's candidate record safely.
+    try:
+        candidate = rt.db.create_portal_candidate(
+            user_id=user.id,
+            name=user.name,
+            email=user.email,
+            notes=payload.message,
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    if candidate is None:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to prepare the candidate profile.",
+        )
+
     if payload.message:
         rt.db.update_candidate(
             candidate.id, CandidateUpdate(notes=payload.message)
         )
-
     try:
         entry = rt.db.add_pipeline(
             PipelineCreate(
@@ -468,29 +533,46 @@ async def portal_apply(
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc))
 
-    # Attach an AI match score for the recruiter.
-    evaluation = evaluate_candidate_for_vacancy(
-        rt.db.get_candidate(candidate.id).model_dump(),  # type: ignore[union-attr]
-        vacancy.model_dump(),
-    )
-    updated = rt.db.update_pipeline(
-        entry.id, PipelineUpdate(match_score=evaluation["match_score"])
-    )
+    # Attach an AI match score for the recruiter when evaluation succeeds.
+    match_score = None
+
+    try:
+        evaluation = rt.matching_orchestrator.evaluate_candidate_for_vacancy(
+            candidate.model_dump(),
+            vacancy.model_dump(),
+        )
+        match_score = evaluation["match_score"]
+
+        updated = rt.db.update_pipeline(
+            entry.id, PipelineUpdate(match_score=match_score)
+        )
+        if updated is not None:
+            entry = updated
+        else:
+            match_score = None
+
+    except Exception:
+        match_score = None
+        logger.exception(
+            "Portal application match evaluation or score persistence failed "
+            "for pipeline entry %s",
+            entry.id,
+        )
+
     rt.audit.log(
         "portal_apply",
         candidate_id=candidate.id,
         vacancy_id=payload.vacancy_id,
-        score=evaluation["match_score"],
+        score=match_score,
         user_id=user.id,
     )
     return {
         "applied": True,
         "candidate_id": candidate.id,
-        "pipeline_id": (updated or entry).id,
-        "match_score": evaluation["match_score"],
+        "pipeline_id": entry.id,
+        "match_score": match_score,
         "message": "Thank you for applying! Our recruitment team will review your application.",
     }
-
 
 @router.get("/portal/my-applications")
 async def my_applications(request: Request, user: User = Depends(require_candidate)):
@@ -504,3 +586,4 @@ async def my_applications(request: Request, user: User = Depends(require_candida
         if entry.candidate_id == user.candidate_id
     ]
     return {"applications": [entry.model_dump() for entry in entries]}
+

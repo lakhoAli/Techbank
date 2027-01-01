@@ -1,0 +1,8 @@
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+
+
+import { PageBase } from '../shared/page-base';
+@Component({standalone:true,imports:[CommonModule, FormsModule],template:`<div class="page-heading"><div><span class="eyebrow">CRM / RELATIONSHIPS</span><h2>Contacts</h2><p>Keep recruiter and hiring-manager relationships organized.</p></div><button (click)="load('/api/contacts')">Refresh ↻</button></div><div class="split"><form class="panel form" (ngSubmit)="create()"><h3>Add a contact</h3><label>Full name<input required name="name" [(ngModel)]="form.name"></label><label>Company<input required name="company" [(ngModel)]="form.company_name"></label><label>Email<input name="email" type="email" [(ngModel)]="form.email"></label><label>Role<input name="role" [(ngModel)]="form.role"></label><button type="submit">Save contact</button><p class="error" *ngIf="error()">{{error()}}</p></form><div class="panel"><div class="panel-head"><h3>Saved contacts</h3><span class="pill">{{data().length}}</span></div><div class="list-row" *ngFor="let c of data()"><div class="avatar">{{c.name?.slice(0,1)}}</div><div><strong>{{c.name}}</strong><small>{{c.role||'Contact'}} · {{c.company_name}}</small><small>{{c.email}}</small></div></div><p class="empty" *ngIf="!data().length">No contacts yet.</p></div></div>`})
+export class ContactsPage extends PageBase {form={name:'',company_name:'',email:'',role:''};constructor(){super();this.load('/api/contacts');}create(){this.submit('/api/contacts',this.form,()=>{this.form={name:'',company_name:'',email:'',role:''};this.load('/api/contacts');});}}

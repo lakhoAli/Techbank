@@ -1,3 +1,4 @@
+
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -16,12 +17,7 @@ import { filter } from 'rxjs/operators';
     CommonModule
   ],
   template: `
-
-    <!-- ==========================================
-         AUTHENTICATED APPLICATION HEADER
-         ========================================== -->
-
-    <header class="top" *ngIf="!isPublicRoute">
+    <header class="top" *ngIf="showGlobalHeader">
 
       <div class="logo">
         ◩ TechBank <span>Global</span>
@@ -45,16 +41,9 @@ import { filter } from 'rxjs/operators';
 
     </header>
 
-    <!-- ==========================================
-         APPLICATION CONTENT
-         ========================================== -->
-
     <main [class.app-public-host]="isPublicRoute">
-
       <router-outlet></router-outlet>
-
     </main>
-
   `
 })
 export class AppComponent {
@@ -62,12 +51,11 @@ export class AppComponent {
   private router = inject(Router);
 
   dark = false;
-
   isPublicRoute = false;
+  showGlobalHeader = true;
 
   constructor() {
 
-    // Restore existing theme preference
     try {
       this.dark =
         localStorage.getItem('techbank_theme') === 'dark';
@@ -75,7 +63,6 @@ export class AppComponent {
 
     this.applyTheme();
 
-    // Detect public routes after navigation
     this.router.events
       .pipe(
         filter(
@@ -87,15 +74,12 @@ export class AppComponent {
         this.updateLayout();
       });
 
-    // Handle initial route state
     this.updateLayout();
   }
 
-  /**
-   * Determine whether the current route belongs
-   * to the public website.
-   */
   private updateLayout(): void {
+
+    const url = this.router.url.split('?')[0].split('#')[0];
 
     let route = this.router.routerState.snapshot.root;
 
@@ -114,11 +98,19 @@ export class AppComponent {
 
       route = route.firstChild;
     }
+
+    const isPortalRoute =
+      url === '/recruiter' ||
+      url.startsWith('/recruiter/') ||
+      url === '/candidate' ||
+      url.startsWith('/candidate/') ||
+      url === '/admin' ||
+      url.startsWith('/admin/');
+
+    this.showGlobalHeader =
+      !this.isPublicRoute && !isPortalRoute;
   }
 
-  /**
-   * Toggle light/dark mode.
-   */
   toggleTheme(): void {
 
     this.dark = !this.dark;
@@ -133,19 +125,13 @@ export class AppComponent {
     } catch {}
   }
 
-  /**
-   * Apply theme to the document.
-   */
   private applyTheme(): void {
 
     if (typeof document !== 'undefined') {
-
       document.documentElement.classList.toggle(
         'tb-dark',
         this.dark
       );
-
     }
   }
-
 }

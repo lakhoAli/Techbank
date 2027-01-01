@@ -1,0 +1,315 @@
+<main class="admin-page">
+
+  <header class="topbar">
+    <a routerLink="/admin" class="brand">
+      <span class="brand-icon">T</span>
+      <span>TECHBANK <strong>GLOBAL</strong></span>
+    </a>
+
+    <div class="topbar-right">
+      <span class="admin-indicator">
+        <span class="online-dot"></span>
+        Administrator Portal
+      </span>
+
+      <button
+        *ngIf="!showCreateForm"
+        class="topbar-btn"
+        type="button"
+        (click)="load()"
+        [disabled]="loading">
+        ↻ {{ loading ? 'Refreshing...' : 'Refresh' }}
+      </button>
+
+      <button
+        *ngIf="!showCreateForm"
+        class="topbar-btn create-top-btn"
+        type="button"
+        (click)="openCreateForm()">
+        + Create Staff
+      </button>
+
+      <button
+        *ngIf="showCreateForm"
+        class="topbar-btn"
+        type="button"
+        (click)="closeCreateForm()">
+        ← Back to Directory
+      </button>
+
+      <button class="logout-btn" type="button" (click)="logout()">
+        <span>↪</span> Logout
+      </button>
+    </div>
+  </header>
+
+  <div class="dashboard-content">
+
+    <section class="page-heading">
+      <div>
+        <div class="eyebrow">ADMINISTRATION / STAFF MANAGEMENT</div>
+
+        <h1 *ngIf="!showCreateForm">Staff Administration</h1>
+        <h1 *ngIf="showCreateForm">Create Staff Account</h1>
+
+        <p *ngIf="!showCreateForm">
+          Manage your workforce, approve recruiters and control staff access.
+        </p>
+
+        <p *ngIf="showCreateForm">
+          Register a new recruiter or administrator for your organization.
+        </p>
+      </div>
+
+      <div class="heading-badge">
+        ◆ Secure administrator workspace
+      </div>
+    </section>
+
+    <div *ngIf="error" class="alert alert-error" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" (click)="error = ''" aria-label="Dismiss">×</button>
+    </div>
+
+    <div *ngIf="notice" class="alert alert-success" role="status">
+      <span>{{ notice }}</span>
+      <button type="button" (click)="notice = ''" aria-label="Dismiss">×</button>
+    </div>
+
+    <!-- CREATE STAFF ACCOUNT SCREEN -->
+    <section *ngIf="showCreateForm" class="create-screen">
+
+      <div class="create-card">
+        <div class="create-card-heading">
+          <div class="create-icon">＋</div>
+          <div>
+            <h2>New Staff Member</h2>
+            <p>Enter the account details below.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="create()" class="staff-form">
+
+          <label>
+            <span>Full name</span>
+            <input
+              name="name"
+              [(ngModel)]="form.name"
+              placeholder="Enter full name"
+              maxlength="120"
+              autocomplete="name"
+              required>
+          </label>
+
+          <label>
+            <span>Email address</span>
+            <input
+              name="email"
+              type="email"
+              [(ngModel)]="form.email"
+              placeholder="name@company.com"
+              maxlength="254"
+              autocomplete="email"
+              required>
+          </label>
+
+          <label>
+            <span>Password</span>
+            <input
+              name="password"
+              type="password"
+              [(ngModel)]="form.password"
+              placeholder="Minimum 12 characters"
+              minlength="12"
+              autocomplete="new-password"
+              required>
+            <small>Use a strong password with at least 12 characters.</small>
+          </label>
+
+          <label>
+            <span>Staff role</span>
+            <select name="role" [(ngModel)]="form.role">
+              <option value="recruiter">Recruiter</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </label>
+
+          <div class="form-info">
+            <span>ⓘ</span>
+            Only create accounts for authorized team members.
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="cancel-btn"
+              (click)="closeCreateForm()"
+              [disabled]="creating">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="create-btn"
+              [disabled]="creating || !isCreateFormValid">
+              {{ creating ? 'Creating account...' : '+ Create Staff Account' }}
+            </button>
+          </div>
+
+        </form>
+      </div>
+
+    </section>
+
+    <!-- STAFF DIRECTORY SCREEN -->
+    <ng-container *ngIf="!showCreateForm">
+
+      <section class="stats-grid">
+
+        <article class="stat-card">
+          <div class="stat-label">Total Staff</div>
+          <div class="stat-value">{{ staffUsers.length }}</div>
+          <div class="stat-caption">Registered staff accounts</div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-label">Active</div>
+          <div class="stat-value">{{ countStatus('Active') }}</div>
+          <div class="stat-caption">Approved accounts</div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-label">Pending Approval</div>
+          <div class="stat-value">{{ countStatus('Pending') }}</div>
+          <div class="stat-caption">Awaiting administrator review</div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-label">Disabled</div>
+          <div class="stat-value">{{ countStatus('Disabled') }}</div>
+          <div class="stat-caption">Restricted accounts</div>
+        </article>
+
+      </section>
+
+      <section class="directory-panel">
+
+        <div class="directory-heading">
+          <div>
+            <h2>Staff Directory</h2>
+            <p>Review and manage registered recruiters and administrators.</p>
+          </div>
+
+          <span class="account-count">
+            {{ staffUsers.length }} accounts
+          </span>
+        </div>
+
+        <div *ngIf="loading && staffUsers.length === 0" class="empty-state">
+          <div class="loading-spinner"></div>
+          <strong>Loading staff accounts</strong>
+          <p>Please wait while we retrieve the directory.</p>
+        </div>
+
+        <div
+          *ngIf="!loading && staffUsers.length === 0"
+          class="empty-state">
+          <div class="empty-icon">♙</div>
+          <strong>No staff accounts found</strong>
+          <p>Create a staff account to get started.</p>
+          <button class="create-btn empty-create-btn" (click)="openCreateForm()">
+            + Create Staff Account
+          </button>
+        </div>
+
+        <div class="staff-list" *ngIf="staffUsers.length > 0">
+
+          <article
+            class="staff-card"
+            *ngFor="let u of staffUsers; trackBy: trackUser">
+
+            <div class="staff-avatar" [ngClass]="statusClass(u.status)">
+              {{ initials(u.name) }}
+            </div>
+
+            <div class="staff-details">
+              <div class="staff-name-row">
+                <strong>{{ u.name }}</strong>
+
+                <span
+                  class="role-badge"
+                  [ngClass]="u.role === 'admin' ? 'role-admin' : 'role-recruiter'">
+                  {{ u.role === 'admin' ? 'ADMIN' : 'RECRUITER' }}
+                </span>
+              </div>
+
+              <div class="staff-email">{{ u.email }}</div>
+
+              <div class="staff-status-row">
+                <span
+                  class="status-dot"
+                  [ngClass]="statusClass(u.status)">
+                </span>
+
+                <span
+                  class="status-text"
+                  [ngClass]="statusClass(u.status)">
+                  {{ u.status || 'Unknown' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="staff-actions">
+
+              <button
+                type="button"
+                class="action-btn approve-btn"
+                (click)="setStatus(u, 'Active')"
+                [disabled]="isUpdating(u) || u.status === 'Active'">
+                Approve
+              </button>
+
+              <button
+                type="button"
+                class="action-btn pending-btn"
+                (click)="setStatus(u, 'Pending')"
+                [disabled]="isUpdating(u) || u.status === 'Pending'">
+                Pending
+              </button>
+
+              <button
+                type="button"
+                class="action-btn disable-btn"
+                (click)="setStatus(u, 'Disabled')"
+                [disabled]="
+                  isUpdating(u) ||
+                  u.status === 'Disabled' ||
+                  u.role === 'admin'
+                ">
+                {{ isUpdating(u) ? 'Updating...' : 'Disable' }}
+              </button>
+
+            </div>
+          </article>
+
+        </div>
+
+        <div class="directory-footer" *ngIf="staffUsers.length > 0">
+          <span>Showing {{ staffUsers.length }} staff accounts</span>
+          <span class="live-indicator">
+            <span class="online-dot"></span>
+            Directory loaded
+          </span>
+        </div>
+
+      </section>
+
+    </ng-container>
+
+    <footer class="page-footer">
+      <span>© 2027 TechBank Global Private Limited</span>
+      <span>Smarter Recruitment. Better Careers.</span>
+    </footer>
+
+  </div>
+</main>

@@ -1,37 +1,948 @@
+
 <div class="candidate-shell">
+
+  <!-- SIDEBAR -->
   <aside class="candidate-sidebar">
-    <div class="side-brand"><span class="brand-symbol">✦</span><div><strong>TechBank Global</strong><small>CAREER PORTAL</small></div></div>
-    <div class="side-caption">YOUR WORKSPACE</div>
-    <nav aria-label="Candidate navigation">
-      <button type="button" *ngFor="let t of tabs" [class.active]="tab===t" (click)="tab=t;error='';message=''">
-        <span class="nav-glyph" [ngSwitch]="t"><span *ngSwitchCase="'dashboard'">▦</span><span *ngSwitchCase="'resume'">▤</span><span *ngSwitchCase="'jobs'">⌕</span><span *ngSwitchCase="'insights'">✧</span><span *ngSwitchCase="'interview'">♧</span><span *ngSwitchCase="'searches'">⌕</span><span *ngSwitchCase="'gaps'">◈</span><span *ngSwitchCase="'backup'">↓</span><span *ngSwitchCase="'offers'">◇</span><span *ngSwitchCase="'notifications'">♧</span><span *ngSwitchCase="'pricing'">$</span><span *ngSwitchDefault>☷</span></span>{{t | titlecase}}<span class="active-dot" *ngIf="tab===t"></span>
-      </button>
-    </nav>
-    <div class="sidebar-bottom"><div class="help-tile"><span>✧ CAREER ASSISTANT</span><strong>Your next move starts here.</strong><p>Discover jobs, improve your resume and prepare for interviews.</p><button type="button" (click)="tab='insights'">Explore AI tools ↗</button></div><button type="button" class="sign-out" (click)="logout()">↪ &nbsp; Sign out</button></div>
-  </aside>
-  <main class="candidate-main">
-    <header class="topbar"><div class="breadcrumb">Candidate Portal <span>/</span> <b>{{tab | titlecase}}</b></div><div class="top-actions"><span class="status-chip"><span class="status-dot"></span> Career workspace</span><span class="user-avatar">{{(auth.user()?.name || 'C').charAt(0).toUpperCase()}}</span></div></header>
-    <div class="page-content">
-      <div class="alert error" role="alert" *ngIf="error">{{error}} <button type="button" (click)="error=''">×</button></div>
-      <div class="alert success" role="status" *ngIf="message">{{message}} <button type="button" (click)="message=''">×</button></div>
-      <div class="alert info" role="status" *ngIf="busy">Working on your request…</div>
-      <ng-container *ngIf="tab==='dashboard'">
-        <div class="welcome-row"><div><div class="eyebrow">YOUR CAREER, IN MOTION</div><h1>Good to see you, {{auth.user()?.name || 'there'}} <span class="wave">✦</span></h1><p>Find the right opportunity and take your next step with confidence.</p></div><button type="button" class="outline-button" (click)="refresh()">↻ Refresh data</button></div>
-        <section class="hero"><div class="hero-content"><span class="hero-badge">✧ &nbsp; YOUR CAREER COPILOT</span><h2>Your next great<br>opportunity is waiting.</h2><p>Explore open positions, understand your strengths and get ready to stand out.</p><button type="button" class="hero-button" (click)="tab='jobs'">Find matching jobs <span>↗</span></button></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-core">✦</div><div class="floating-card card-a">✓ &nbsp; Resume ready</div><div class="floating-card card-b">✧ &nbsp; AI matching</div></div></section>
-        <div class="metrics"><article class="metric"><div class="metric-icon lavender">▣</div><div><span>Open TechBank roles</span><strong>{{vacancies.length}}</strong><small>Available to explore</small></div></article><article class="metric"><div class="metric-icon mint">☷</div><div><span>Jobs in your tracker</span><strong>{{tracker.length}}</strong><small>Manage your progress</small></div></article><article class="metric"><div class="metric-icon peach">◈</div><div><span>Your applications</span><strong>{{applications.length}}</strong><small>TechBank Global</small></div></article></div>
-        <div class="dashboard-grid"><section class="surface"><div class="section-header"><div><span class="eyebrow">DISCOVER</span><h3>Open positions at TechBank Global</h3></div><button type="button" class="text-button" (click)="tab='jobs'">View all jobs ↗</button></div><div *ngIf="!vacancies.length" class="empty">No open positions returned yet. Check back soon or search public job boards.</div><div class="job-preview" *ngFor="let v of vacancies | slice:0:3"><div class="company-icon">▦</div><div class="preview-copy"><strong>{{v.title}}</strong><small>{{v.client_name || 'TechBank Global'}} · {{v.location || 'Location flexible'}}</small></div><button type="button" class="arrow-button" (click)="tab='jobs'" aria-label="View job">↗</button></div></section><section class="surface next-steps"><div class="section-header"><div><span class="eyebrow">YOUR MOMENTUM</span><h3>Next steps</h3></div></div><button type="button" class="step" (click)="tab='resume'"><span class="step-icon lavender">▤</span><span><strong>Keep your resume current</strong><small>Upload and analyze your latest version</small></span><b>↗</b></button><button type="button" class="step" (click)="tab='insights'"><span class="step-icon mint">✧</span><span><strong>Explore AI career insights</strong><small>Match, tailor and prepare</small></span><b>↗</b></button><button type="button" class="step" (click)="tab='interview'"><span class="step-icon lavender">♧</span><span><strong>Practice a mock interview</strong><small>Talk to your AI interviewer</small></span><b>↗</b></button><button type="button" class="step" (click)="tab='tracker'"><span class="step-icon peach">☷</span><span><strong>Review your applications</strong><small>Keep every opportunity on track</small></span><b>↗</b></button></section></div>
-      </ng-container>
-      <ng-container *ngIf="tab==='resume'"><div class="page-heading"><span class="eyebrow">YOUR PROFESSIONAL STORY</span><h1>Resume studio</h1><p>Upload a resume to help your AI agents understand your experience. No skills are invented.</p></div><section class="surface upload-surface"><div class="upload-mark">▤</div><h2>Make your experience work harder</h2><p>Upload a PDF, Word document or text file. Your FastAPI resume agent will analyze it.</p><label class="upload-button">↑ &nbsp; Choose resume <input type="file" accept=".pdf,.docx,.txt" (change)="upload($event)"></label><small>Supported: PDF, DOCX, TXT</small></section><section class="surface"><div class="section-header"><h3>Current profile</h3></div><pre class="json-panel">{{profile | json}}</pre></section></ng-container>
-      <ng-container *ngIf="tab==='jobs'"><div class="page-heading"><span class="eyebrow">DISCOVER YOUR NEXT ROLE</span><h1>Explore opportunities</h1><p>Find open TechBank Global positions or search external job boards.</p></div><section class="surface search-panel"><div class="search-fields"><label>Job title or keywords<input [(ngModel)]="keywords" placeholder="e.g. Angular Developer"></label><label>Location<input [(ngModel)]="location" placeholder="e.g. Karachi, Remote"></label><label>Country<input [(ngModel)]="country" placeholder="e.g. Pakistan"></label><label><input type="checkbox" [(ngModel)]="remoteOnly"> Remote only</label><button type="button" class="solid-button" [disabled]="busy" (click)="search()">⌕ Search jobs</button></div></section><div class="section-header standalone"><div><span class="eyebrow">DIRECT APPLICATIONS</span><h3>Open positions at TechBank Global <span class="count">{{vacancies.length}}</span></h3></div></div><div class="empty surface" *ngIf="!vacancies.length">No open TechBank Global vacancies are available right now.</div><section class="surface listing-card" *ngFor="let v of vacancies"><div class="listing-top"><div class="company-icon">▦</div><div><h3>{{v.title}}</h3><p>{{v.client_name || 'TechBank Global'}} · {{v.location || 'Location not specified'}}</p></div><span class="listing-tag">TechBank role</span></div><p class="description">{{v.description || 'See full details when applying.'}}</p><button type="button" class="solid-button" (click)="applying=v.id;applyForm.name=auth.user()?.name||'';applyForm.email=auth.user()?.email||''">Apply for this role ↗</button><div class="application-form" *ngIf="applying===v.id"><h4>Apply to {{v.title}}</h4><label>Full name<input [(ngModel)]="applyForm.name"></label><label>Email<input type="email" [(ngModel)]="applyForm.email"></label><label>Message<input [(ngModel)]="applyForm.message"></label><button type="button" class="solid-button" [disabled]="busy || !applyForm.name.trim() || !applyForm.email.trim()" (click)="apply(v)">Submit application</button><button type="button" class="outline-button" (click)="applying=null">Cancel</button></div></section><div class="section-header standalone"><div><span class="eyebrow">PUBLIC JOB BOARDS</span><h3>Search results <span class="count">{{jobs.length}}</span></h3></div></div><section class="surface listing-card" *ngFor="let j of jobs"><div class="listing-top"><div class="company-icon alt">⌘</div><div><h3>{{j.title}}</h3><p>{{j.company}} · {{j.location}}</p></div><span class="listing-tag" *ngIf="j.remote">Remote</span></div><div class="listing-actions"><button type="button" class="solid-button" (click)="run(j.id,'match')">✧ AI Match</button><button type="button" class="outline-button" (click)="run(j.id,'pack')">Get Everything</button><button type="button" class="outline-button" (click)="track(j)">+ Track</button></div></section></ng-container>
-      <app-career-insights *ngIf="tab==='insights'" [jobId]="selectedJob" (selectJobs)="tab='jobs'"></app-career-insights>
-      <app-experience *ngIf="tab==='offers'" section="offers"></app-experience>
-      <app-experience *ngIf="tab==='notifications'" section="notifications"></app-experience>
-      <app-experience *ngIf="tab==='pricing'" section="pricing"></app-experience>
-      <app-career-tools *ngIf="tab==='searches'" section="searches" (searchRequested)="runSavedSearch($event)"></app-career-tools>
-      <app-career-tools *ngIf="tab==='gaps'" section="gaps"></app-career-tools>
-      <app-career-tools *ngIf="tab==='backup'" section="backup"></app-career-tools>
-      <app-interview-chat *ngIf="tab==='interview'" [jobId]="selectedJob"></app-interview-chat>
-      <ng-container *ngIf="tab==='tracker'"><div class="page-heading"><span class="eyebrow">STAY ON TOP OF EVERY OPPORTUNITY</span><h1>Application tracker</h1><p>Keep your applications organized and your next steps clear.</p></div><div class="metrics"><article class="metric"><div class="metric-icon mint">☷</div><div><span>Tracked jobs</span><strong>{{tracker.length}}</strong></div></article><article class="metric"><div class="metric-icon lavender">▦</div><div><span>TechBank applications</span><strong>{{applications.length}}</strong></div></article></div><section class="surface"><div class="section-header"><h3>My TechBank applications</h3></div><p class="muted" *ngIf="!applications.length">No TechBank Global applications returned yet.</p><pre class="json-panel" *ngIf="applications.length">{{applications | json}}</pre></section><section class="surface"><div class="section-header"><h3>Personal job tracker</h3></div><p class="muted" *ngIf="!tracker.length">No tracked jobs yet. Add jobs from the Jobs screen.</p><div class="tracked-row" *ngFor="let a of tracker"><div><strong>{{a['position']}}</strong><small>{{a['company']}}</small></div><label>Status<select [ngModel]="a['application_status']" (ngModelChange)="changeStatus(a,$event)"><option *ngFor="let status of ['Not Applied','Applied','Screening','Interview','Offer','Rejected','Accepted']" [value]="status">{{status}}</option></select></label><button type="button" class="outline-button" *ngIf="a['interview_date']" (click)="exportCalendar(a)">↓ Calendar .ics</button></div></section></ng-container>
+
+    <div class="side-brand">
+      <span class="brand-symbol">✦</span>
+      <div>
+        <strong>TechBank Global</strong>
+        <small>CAREER PORTAL</small>
+      </div>
     </div>
+
+    <div class="side-caption">YOUR WORKSPACE</div>
+
+    <nav aria-label="Candidate navigation">
+
+      <button
+        type="button"
+        *ngFor="let t of tabs"
+        [class.active]="tab === t"
+        (click)="tab = t; error = ''; message = ''">
+
+        <span class="nav-glyph" [ngSwitch]="t">
+          <span *ngSwitchCase="'dashboard'">▦</span>
+          <span *ngSwitchCase="'resume'">▤</span>
+          <span *ngSwitchCase="'jobs'">⌕</span>
+          <span *ngSwitchCase="'insights'">✧</span>
+          <span *ngSwitchCase="'interview'">♧</span>
+          <span *ngSwitchCase="'searches'">⌕</span>
+          <span *ngSwitchCase="'gaps'">◈</span>
+          <span *ngSwitchCase="'backup'">↓</span>
+          <span *ngSwitchCase="'offers'">◇</span>
+          <span *ngSwitchCase="'notifications'">♧</span>
+          <span *ngSwitchCase="'pricing'">$</span>
+          <span *ngSwitchDefault>☷</span>
+        </span>
+
+        {{ t | titlecase }}
+
+        <span
+          class="active-dot"
+          *ngIf="tab === t">
+        </span>
+
+      </button>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+
+      <div class="help-tile">
+        <span>✧ CAREER ASSISTANT</span>
+
+        <strong>Your next move starts here.</strong>
+
+        <p>
+          Discover jobs, improve your resume and
+          prepare for interviews.
+        </p>
+
+        <button
+          type="button"
+          (click)="tab = 'insights'">
+          Explore AI tools ↗
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="sign-out"
+        (click)="logout()">
+        ↪ &nbsp; Sign out
+      </button>
+
+    </div>
+
+  </aside>
+
+
+  <!-- MAIN CONTENT -->
+  <main class="candidate-main">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+
+      <div class="breadcrumb">
+        Candidate Portal
+        <span>/</span>
+        <b>{{ tab | titlecase }}</b>
+      </div>
+
+      <div class="top-actions">
+
+        <span class="status-chip">
+          <span class="status-dot"></span>
+          Career workspace
+        </span>
+
+        <span class="user-avatar">
+          {{ (auth.user()?.name || 'C').charAt(0).toUpperCase() }}
+        </span>
+
+      </div>
+
+    </header>
+
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- ALERTS -->
+      <div
+        class="alert error"
+        role="alert"
+        *ngIf="error">
+
+        {{ error }}
+
+        <button
+          type="button"
+          (click)="error = ''">
+          ×
+        </button>
+
+      </div>
+
+      <div
+        class="alert success"
+        role="status"
+        *ngIf="message">
+
+        {{ message }}
+
+        <button
+          type="button"
+          (click)="message = ''">
+          ×
+        </button>
+
+      </div>
+
+      <div
+        class="alert info"
+        role="status"
+        *ngIf="busy">
+
+        Working on your request…
+
+      </div>
+
+
+      <!-- DASHBOARD -->
+      <ng-container *ngIf="tab === 'dashboard'">
+
+        <div class="welcome-row">
+
+          <div>
+            <div class="eyebrow">
+              YOUR CAREER, IN MOTION
+            </div>
+
+            <h1>
+              Good to see you,
+              {{ auth.user()?.name || 'there' }}
+              <span class="wave">✦</span>
+            </h1>
+
+            <p>
+              Find the right opportunity and take your next
+              step with confidence.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="outline-button"
+            (click)="refresh()">
+            ↻ Refresh data
+          </button>
+
+        </div>
+
+
+        <!-- HERO -->
+        <section class="hero">
+
+          <div class="hero-content">
+
+            <span class="hero-badge">
+              ✧ &nbsp; YOUR CAREER COPILOT
+            </span>
+
+            <h2>
+              Your next great<br>
+              opportunity is waiting.
+            </h2>
+
+            <p>
+              Explore open positions, understand your strengths
+              and get ready to stand out.
+            </p>
+
+            <button
+              type="button"
+              class="hero-button"
+              (click)="tab = 'jobs'">
+
+              Find matching jobs
+              <span>↗</span>
+
+            </button>
+
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+
+            <div class="hero-core">✦</div>
+
+            <div class="floating-card card-a">
+              ✓ &nbsp; Resume ready
+            </div>
+
+            <div class="floating-card card-b">
+              ✧ &nbsp; AI matching
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- METRICS -->
+        <div class="metrics">
+
+          <article class="metric">
+
+            <div class="metric-icon lavender">▣</div>
+
+            <div>
+              <span>Open TechBank roles</span>
+              <strong>{{ vacancies.length }}</strong>
+              <small>Available to explore</small>
+            </div>
+
+          </article>
+
+          <article class="metric">
+
+            <div class="metric-icon mint">☷</div>
+
+            <div>
+              <span>Jobs in your tracker</span>
+              <strong>{{ tracker.length }}</strong>
+              <small>Manage your progress</small>
+            </div>
+
+          </article>
+
+          <article class="metric">
+
+            <div class="metric-icon peach">◈</div>
+
+            <div>
+              <span>Your applications</span>
+              <strong>{{ applications.length }}</strong>
+              <small>TechBank Global</small>
+            </div>
+
+          </article>
+
+        </div>
+
+
+        <!-- DASHBOARD GRID -->
+        <div class="dashboard-grid">
+
+          <section class="surface">
+
+            <div class="section-header">
+
+              <div>
+                <span class="eyebrow">DISCOVER</span>
+                <h3>Open positions at TechBank Global</h3>
+              </div>
+
+              <button
+                type="button"
+                class="text-button"
+                (click)="tab = 'jobs'">
+                View all jobs ↗
+              </button>
+
+            </div>
+
+            <div
+              *ngIf="!vacancies.length"
+              class="empty">
+
+              No open positions returned yet.
+              Check back soon or search public job boards.
+
+            </div>
+
+            <div
+              class="job-preview"
+              *ngFor="let v of vacancies | slice:0:3">
+
+              <div class="company-icon">▦</div>
+
+              <div class="preview-copy">
+
+                <strong>{{ v.title }}</strong>
+
+                <small>
+                  {{ v.client_name || 'TechBank Global' }}
+                  ·
+                  {{ v.location || 'Location flexible' }}
+                </small>
+
+              </div>
+
+              <button
+                type="button"
+                class="arrow-button"
+                (click)="tab = 'jobs'"
+                aria-label="View job">
+                ↗
+              </button>
+
+            </div>
+
+          </section>
+
+
+          <section class="surface next-steps">
+
+            <div class="section-header">
+
+              <div>
+                <span class="eyebrow">YOUR MOMENTUM</span>
+                <h3>Next steps</h3>
+              </div>
+
+            </div>
+
+            <button
+              type="button"
+              class="step"
+              (click)="tab = 'resume'">
+
+              <span class="step-icon lavender">▤</span>
+
+              <span>
+                <strong>Keep your resume current</strong>
+                <small>
+                  Upload and analyze your latest version
+                </small>
+              </span>
+
+              <b>↗</b>
+
+            </button>
+
+            <button
+              type="button"
+              class="step"
+              (click)="tab = 'insights'">
+
+              <span class="step-icon mint">✧</span>
+
+              <span>
+                <strong>Explore AI career insights</strong>
+                <small>Match, tailor and prepare</small>
+              </span>
+
+              <b>↗</b>
+
+            </button>
+
+            <button
+              type="button"
+              class="step"
+              (click)="tab = 'interview'">
+
+              <span class="step-icon lavender">♧</span>
+
+              <span>
+                <strong>Practice a mock interview</strong>
+                <small>Talk to your AI interviewer</small>
+              </span>
+
+              <b>↗</b>
+
+            </button>
+
+            <button
+              type="button"
+              class="step"
+              (click)="tab = 'tracker'">
+
+              <span class="step-icon peach">☷</span>
+
+              <span>
+                <strong>Review your applications</strong>
+                <small>
+                  Keep every opportunity on track
+                </small>
+              </span>
+
+              <b>↗</b>
+
+            </button>
+
+          </section>
+
+        </div>
+
+      </ng-container>
+
+
+      <!-- RESUME -->
+      <ng-container *ngIf="tab === 'resume'">
+
+        <div class="page-heading">
+
+          <span class="eyebrow">
+            YOUR PROFESSIONAL STORY
+          </span>
+
+          <h1>Resume studio</h1>
+
+          <p>
+            Upload a resume to help your AI agents understand
+            your experience. No skills are invented.
+          </p>
+
+        </div>
+
+        <section class="surface upload-surface">
+
+          <div class="upload-mark">▤</div>
+
+          <h2>Make your experience work harder</h2>
+
+          <p>
+            Upload a PDF, Word document or text file.
+            Your FastAPI resume agent will analyze it.
+          </p>
+
+          <label class="upload-button">
+
+            ↑ &nbsp; Choose resume
+
+            <input
+              type="file"
+              accept=".pdf,.docx,.txt"
+              (change)="upload($event)">
+
+          </label>
+
+          <small>Supported: PDF, DOCX, TXT</small>
+
+        </section>
+
+        <section class="surface">
+
+          <div class="section-header">
+            <h3>Current profile</h3>
+          </div>
+
+          <pre class="json-panel">{{ profile | json }}</pre>
+
+        </section>
+
+      </ng-container>
+
+
+      <!-- JOB SEARCH -->
+      <ng-container *ngIf="tab === 'jobs'">
+
+        <div class="page-heading">
+
+          <span class="eyebrow">
+            DISCOVER YOUR NEXT ROLE
+          </span>
+
+          <h1>Explore opportunities</h1>
+
+          <p>
+            Find open TechBank Global positions or search
+            external job boards.
+          </p>
+
+        </div>
+
+
+        <section class="surface search-panel">
+
+          <div class="search-fields">
+
+            <label>
+              Job title or keywords
+
+              <input
+                [(ngModel)]="keywords"
+                placeholder="e.g. Angular Developer">
+            </label>
+
+            <label>
+              Location
+
+              <input
+                [(ngModel)]="location"
+                placeholder="e.g. Karachi, Remote">
+            </label>
+
+            <label>
+              Country
+
+              <input
+                [(ngModel)]="country"
+                placeholder="e.g. Pakistan">
+            </label>
+
+            <label>
+              <input
+                type="checkbox"
+                [(ngModel)]="remoteOnly">
+              Remote only
+            </label>
+
+            <button
+              type="button"
+              class="solid-button"
+              [disabled]="busy"
+              (click)="search()">
+
+              ⌕ Search jobs
+
+            </button>
+
+          </div>
+
+        </section>
+
+
+        <!-- TECHBANK VACANCIES -->
+        <div class="section-header standalone">
+
+          <div>
+            <span class="eyebrow">DIRECT APPLICATIONS</span>
+
+            <h3>
+              Open positions at TechBank Global
+              <span class="count">{{ vacancies.length }}</span>
+            </h3>
+          </div>
+
+        </div>
+
+        <div
+          class="empty surface"
+          *ngIf="!vacancies.length">
+
+          No open TechBank Global vacancies are available right now.
+
+        </div>
+
+
+        <section
+          class="surface listing-card"
+          *ngFor="let v of vacancies">
+
+          <div class="listing-top">
+
+            <div class="company-icon">▦</div>
+
+            <div>
+
+              <h3>{{ v.title }}</h3>
+
+              <p>
+                {{ v.client_name || 'TechBank Global' }}
+                ·
+                {{ v.location || 'Location not specified' }}
+              </p>
+
+            </div>
+
+            <span class="listing-tag">
+              TechBank role
+            </span>
+
+          </div>
+
+          <p class="description">
+            {{ v.description || 'See full details when applying.' }}
+          </p>
+
+          <button
+            type="button"
+            class="solid-button"
+            (click)="
+              applying = v.id;
+              applyForm.name = auth.user()?.name || '';
+              applyForm.email = auth.user()?.email || ''
+            ">
+
+            Apply for this role ↗
+
+          </button>
+
+
+          <!-- APPLICATION FORM -->
+          <div
+            class="application-form"
+            *ngIf="applying === v.id">
+
+            <h4>Apply to {{ v.title }}</h4>
+
+            <label>
+              Full name
+              <input [(ngModel)]="applyForm.name">
+            </label>
+
+            <label>
+              Email
+              <input
+                type="email"
+                [(ngModel)]="applyForm.email">
+            </label>
+
+            <label>
+              Message
+              <input [(ngModel)]="applyForm.message">
+            </label>
+
+            <button
+              type="button"
+              class="solid-button"
+              [disabled]="
+                busy ||
+                !applyForm.name.trim() ||
+                !applyForm.email.trim()
+              "
+              (click)="apply(v)">
+
+              Submit application
+
+            </button>
+
+            <button
+              type="button"
+              class="outline-button"
+              (click)="applying = null">
+
+              Cancel
+
+            </button>
+
+          </div>
+
+        </section>
+
+
+        <!-- PUBLIC JOB BOARDS -->
+        <div class="section-header standalone">
+
+          <div>
+            <span class="eyebrow">PUBLIC JOB BOARDS</span>
+
+            <h3>
+              Search results
+              <span class="count">{{ jobs.length }}</span>
+            </h3>
+
+          </div>
+
+        </div>
+
+
+        <section
+          class="surface listing-card"
+          *ngFor="let j of jobs">
+
+          <div class="listing-top">
+
+            <div class="company-icon alt">⌘</div>
+
+            <div>
+
+              <h3>{{ j.title }}</h3>
+
+              <p>
+                {{ j.company }} · {{ j.location }}
+              </p>
+
+            </div>
+
+            <span
+              class="listing-tag"
+              *ngIf="j.remote">
+
+              Remote
+
+            </span>
+
+          </div>
+
+
+          <div class="listing-actions">
+
+            <button
+              type="button"
+              class="solid-button"
+              (click)="run(j.id, 'match')">
+
+              ✧ AI Match
+
+            </button>
+
+            <button
+              type="button"
+              class="outline-button"
+              (click)="run(j.id, 'pack')">
+
+              Get Everything
+
+            </button>
+
+            <button
+              type="button"
+              class="outline-button"
+              (click)="track(j)">
+
+              + Track
+
+            </button>
+
+          </div>
+
+        </section>
+
+      </ng-container>
+
+
+      <!-- CAREER INSIGHTS -->
+      <app-career-insights
+        *ngIf="tab === 'insights'"
+        [jobId]="selectedJob"
+        (selectJobs)="tab = 'jobs'">
+      </app-career-insights>
+
+
+      <!-- INTERVIEW -->
+      <app-interview-chat
+        *ngIf="tab === 'interview'"
+        [jobId]="selectedJob">
+      </app-interview-chat>
+
+
+      <!-- CAREER TOOLS -->
+      <app-career-tools
+        *ngIf="tab === 'searches'"
+        section="searches"
+        (searchRequested)="runSavedSearch($event)">
+      </app-career-tools>
+
+      <app-career-tools
+        *ngIf="tab === 'gaps'"
+        section="gaps">
+      </app-career-tools>
+
+      <app-career-tools
+        *ngIf="tab === 'backup'"
+        section="backup">
+      </app-career-tools>
+
+
+      <!-- EXPERIENCE -->
+      <app-experience
+        *ngIf="tab === 'offers'"
+        section="offers">
+      </app-experience>
+
+      <app-experience
+        *ngIf="tab === 'notifications'"
+        section="notifications">
+      </app-experience>
+
+      <app-experience
+        *ngIf="tab === 'pricing'"
+        section="pricing">
+      </app-experience>
+
+
+      <!-- APPLICATION TRACKER -->
+      <ng-container *ngIf="tab === 'tracker'">
+
+        <div class="page-heading">
+
+          <span class="eyebrow">
+            STAY ON TOP OF EVERY OPPORTUNITY
+          </span>
+
+          <h1>Application tracker</h1>
+
+          <p>
+            Keep your applications organized and your next steps clear.
+          </p>
+
+        </div>
+
+
+        <!-- TRACKER METRICS -->
+        <div class="metrics">
+
+          <article class="metric">
+
+            <div class="metric-icon mint">☷</div>
+
+            <div>
+              <span>Tracked jobs</span>
+              <strong>{{ tracker.length }}</strong>
+            </div>
+
+          </article>
+
+          <article class="metric">
+
+            <div class="metric-icon lavender">▦</div>
+
+            <div>
+              <span>TechBank applications</span>
+              <strong>{{ applications.length }}</strong>
+            </div>
+
+          </article>
+
+        </div>
+
+
+        <!-- TECHBANK APPLICATIONS -->
+        <section class="surface">
+
+          <div class="section-header">
+            <h3>My TechBank applications</h3>
+          </div>
+
+          <p
+            class="muted"
+            *ngIf="!applications.length">
+
+            No TechBank Global applications returned yet.
+
+          </p>
+
+          <pre
+            class="json-panel"
+            *ngIf="applications.length">{{ applications | json }}</pre>
+
+        </section>
+
+
+        <!-- PERSONAL JOB TRACKER -->
+        <section class="surface">
+
+          <div class="section-header">
+            <h3>Personal job tracker</h3>
+          </div>
+
+          <p
+            class="muted"
+            *ngIf="!tracker.length">
+
+            No tracked jobs yet.
+            Add jobs from the Jobs screen.
+
+          </p>
+
+
+          <div
+            class="tracked-row"
+            *ngFor="let a of tracker">
+
+            <div>
+
+              <strong>{{ a['position'] }}</strong>
+
+              <small>{{ a['company'] }}</small>
+
+            </div>
+
+            <label>
+
+              Status
+
+              <select
+                [ngModel]="a['application_status']"
+                (ngModelChange)="changeStatus(a, $event)">
+
+                <option
+                  *ngFor="let status of [
+                    'Not Applied',
+                    'Applied',
+                    'Screening',
+                    'Interview',
+                    'Offer',
+                    'Rejected',
+                    'Accepted'
+                  ]"
+                  [value]="status">
+
+                  {{ status }}
+
+                </option>
+
+              </select>
+
+            </label>
+
+
+            <button
+              type="button"
+              class="outline-button"
+              *ngIf="a['interview_date']"
+              (click)="exportCalendar(a)">
+
+              ↓ Calendar .ics
+
+            </button>
+
+          </div>
+
+        </section>
+
+      </ng-container>
+
+    </div>
+
   </main>
+
 </div>

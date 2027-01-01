@@ -18,6 +18,11 @@ import {
   template: `
     <section class="auth-card">
 
+      <a routerLink="/" class="auth-home-link">
+        <span aria-hidden="true">←</span>
+        Back to Home
+      </a>
+
       <span class="eyebrow">TECHBANK GLOBAL</span>
 
       <h1>Create account</h1>
@@ -112,7 +117,25 @@ import {
       box-shadow: 0 12px 35px rgba(25, 55, 90, .08);
     }
 
+    .auth-home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #087de5;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      transition: color .2s ease;
+    }
+
+    .auth-home-link:hover {
+      color: #075bb0;
+      text-decoration: underline;
+    }
+
     .eyebrow {
+      display: block;
       color: #087de5;
       font-size: 10px;
       font-weight: 800;

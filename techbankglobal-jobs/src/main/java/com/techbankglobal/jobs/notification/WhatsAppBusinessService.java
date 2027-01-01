@@ -1,0 +1,7 @@
+package com.techbankglobal.jobs.notification;
+import com.techbankglobal.jobs.model.*;import com.techbankglobal.jobs.repository.*;import org.springframework.stereotype.Service;import org.springframework.transaction.annotation.Transactional;import java.util.UUID;
+@Service public class WhatsAppBusinessService {
+private final JobNotificationRepository notifications;private final CandidateRepository candidates;private final JobPostingRepository jobs;private final WhatsAppOutbox outbox;
+public WhatsAppBusinessService(JobNotificationRepository notifications,CandidateRepository candidates,JobPostingRepository jobs,WhatsAppOutbox outbox){this.notifications=notifications;this.candidates=candidates;this.jobs=jobs;this.outbox=outbox;}
+@Transactional public JobNotification queue(UUID candidateId,UUID jobId){Candidate c=candidates.findById(candidateId).orElseThrow();if(!c.whatsappOptIn||c.whatsappNumber==null||!c.whatsappNumber.matches("[1-9][0-9]{7,14}"))throw new IllegalArgumentException("Valid WhatsApp number and explicit consent required");JobPosting j=jobs.findById(jobId).orElseThrow();if(!"PUBLISHED".equals(j.status))throw new IllegalArgumentException("Job not published");JobNotification n=new JobNotification();n.candidateId=candidateId;n.jobId=jobId;n.channel="WHATSAPP";n.status="PENDING";try{n=notifications.saveAndFlush(n);}catch(org.springframework.dao.DataIntegrityViolationException duplicate){throw new IllegalArgumentException("Notification already queued for candidate and job");}outbox.enqueue(n.id);return n;}
+}

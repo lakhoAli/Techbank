@@ -1,0 +1,69 @@
+
+# ==========================================
+# JAVA SPRING BOOT - GITIGNORE
+# ==========================================
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Java compiled files
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+
+# Logs
+*.log
+logs/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+application-local.yml
+application-local.yaml
+application-secret.yml
+application-secret.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Eclipse
+.factorypath
+
+# VS Code
+.history/
+
+# JVM
+hs_err_pid*
+replay_pid*
+
+# Temporary
+*.tmp
+*.bak
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

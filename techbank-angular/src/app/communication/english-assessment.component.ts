@@ -77,7 +77,7 @@ import {
 
           <div class="eng-prompt">
             <strong>Candidate task</strong>
-            <p>{{ scenarios[selectedScenario()]?.prompt }}</p>
+           <p>{{ scenarios[selectedScenario()].prompt }}</p>
           </div>
 
           <label for="eng-response">

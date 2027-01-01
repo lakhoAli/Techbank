@@ -160,27 +160,19 @@ import {
 
           </div>
 
-          <!-- ACCOUNT ACTIONS -->
-          <div class="p8-header-actions">
+       <!-- ACCOUNT ACTIONS -->
+<div class="p8-header-actions">
 
-            <a
-              routerLink="/login"
-              class="p8-header-login"
-              (click)="close()"
-            >
-              Log In
-            </a>
+  <a
+    routerLink="/register"
+    class="p8-header-get-started"
+    (click)="close()"
+  >
+    Get Started
+    <span aria-hidden="true">→</span>
+  </a>
 
-            <a
-              routerLink="/register"
-              class="p8-header-get-started"
-              (click)="close()"
-            >
-              Get Started
-              <span aria-hidden="true">→</span>
-            </a>
-
-          </div>
+</div>
 
         </nav>
 

@@ -1,0 +1,47 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/techbank_global?currentSchema=java_app}
+    username: ${DB_USER:techbank}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: java_app
+    open-in-view: false
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: never
+  flyway:
+    default-schema: java_app
+    schemas:
+      - java_app
+jobs:
+  scrape:
+    cron: "0 0 */6 * * *"
+  notifications:
+    enabled: false
+  admin:
+    username: ${JOBS_ADMIN_USER:admin}
+    password: ${JOBS_ADMIN_PASSWORD}
+  greenhouse:
+    boards: ${GREENHOUSE_BOARDS:}
+  email:
+    from: ${MAIL_FROM:no-reply@techbankglobal.com}
+    enabled: ${MAIL_ENABLED:false}
+  batch:
+    enabled: ${JOB_COLLECTION_ENABLED:false}
+    cron: ${JOB_COLLECTION_CRON:0 0 */6 * * *}
+  whatsapp:
+    enabled: ${WHATSAPP_ENABLED:false}
+    token: ${WHATSAPP_ACCESS_TOKEN:}
+    phone-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    version: ${WHATSAPP_GRAPH_VERSION:v21.0}
+    template: ${WHATSAPP_TEMPLATE:job_alert}
+    language: ${WHATSAPP_TEMPLATE_LANGUAGE:en_US}
+    app-secret: ${WHATSAPP_APP_SECRET:}
+    verify-token: ${WHATSAPP_VERIFY_TOKEN:}
+    base-url: ${WHATSAPP_BASE_URL:https://graph.facebook.com}

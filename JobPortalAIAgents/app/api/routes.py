@@ -25,7 +25,7 @@ from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from app.agents.match_agent import SKILL_CONFIG
+from app.ai_matching.agents.match_agent import SKILL_CONFIG
 from app.alerts import AlertSender
 from app.config import DATA_DIR
 from app.countries import COUNTRIES
@@ -328,7 +328,7 @@ async def analyze_match(
             return MatchAnalysis(**cached)
         except Exception:
             pass  # corrupt cache - recompute below
-    analysis = await rt.match_agent.analyze(job, rt.profile)
+    analysis = await rt.matching_orchestrator.match_candidate_to_job(job, rt.profile)
     rt.db.save_analysis(job_id, "match", analysis.model_dump())
     rt.audit.log(
         "match_analysis",
@@ -416,7 +416,7 @@ async def generate_pack(request: Request, job_id: str):
         except Exception:
             match = None
     if match is None:
-        match = await rt.match_agent.analyze(job, rt.profile)
+        match = await rt.matching_orchestrator.match_candidate_to_job(job, rt.profile)
         rt.db.save_analysis(job_id, "match", match.model_dump())
 
     resume_payload = rt.db.get_analysis(job_id, "resume")
@@ -606,16 +606,16 @@ def _build_resume_pdf(profile, report: ResumeTailoringReport) -> bytes:
         Paragraph("Professional Summary", heading),
         para(resume.professional_summary or report.after_summary or ""),
         Paragraph("Core Competencies", heading),
-        para(" • ".join(resume.core_competencies)),
+        para(" â€¢ ".join(resume.core_competencies)),
         Paragraph("Technical Skills", heading),
-        para(" • ".join(resume.technical_skills)),
+        para(" â€¢ ".join(resume.technical_skills)),
         Paragraph("Key Achievements", heading),
     ]
     for item in resume.key_achievements:
-        story.append(para(f"• {item}"))
+        story.append(para(f"â€¢ {item}"))
     story.append(Paragraph("Project Highlights", heading))
     for item in resume.project_highlights:
-        story.append(para(f"• {item}"))
+        story.append(para(f"â€¢ {item}"))
     experience = _experience_lines(profile.resume_text)
     if experience:
         story.append(Paragraph("Experience (from your resume)", heading))
@@ -977,3 +977,4 @@ async def restore_backup(request: Request, payload: Dict[str, Any]):
         restored += 1
     rt.audit.log("backup_restore", restored=restored, skipped=skipped)
     return {"restored": restored, "skipped": skipped}
+

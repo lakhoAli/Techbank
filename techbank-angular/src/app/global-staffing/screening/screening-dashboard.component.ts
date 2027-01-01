@@ -86,25 +86,25 @@ export class ScreeningDashboardComponent implements OnInit {
     }, 0);
   }
 
-  get isValidScores(): boolean {
-    const entries = Object.entries(this.criteria);
+ get isValidScores(): boolean {
+  const entries = Object.entries(this.criteria);
 
-    return entries.length > 0 &&
-      entries.every(([key, maximum]) => {
-        const rawValue: unknown = this.scores[key];
+  return entries.length > 0 &&
+    entries.every(([key, maximum]) => {
+      const rawValue = this.scores[key];
 
-        if (rawValue === null || rawValue === undefined || rawValue === '') {
-          return false;
-        }
+      if (rawValue === null || rawValue === undefined) {
+        return false;
+      }
 
-        const score = Number(rawValue);
+      const score = Number(rawValue);
 
-        return Number.isInteger(score) &&
-          score >= 0 &&
-          score <= maximum;
-      }) &&
-      this.total <= 100;
-  }
+      return Number.isInteger(score) &&
+        score >= 0 &&
+        score <= maximum;
+    }) &&
+    this.total <= 100;
+}
 
   get canSubmitAssessment(): boolean {
     return !!this.selected &&

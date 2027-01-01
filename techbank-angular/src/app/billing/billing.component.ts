@@ -4,8 +4,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
-import { forkJoin, of } from 'rxjs';
+
+import { forkJoin, of, Observable } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
 interface InvoiceItem {
@@ -548,19 +548,12 @@ export class BillingComponent implements OnInit {
     );
   }
 
-    private runAction<T>(
-    action: string,
-    request: Observable<T>,
-    success: (result: T) => void,
-    fallback: string
-  ): void {
-  // private runAction<T>(
-  //   action: string,
-  //   request: import('@angular/common/http').Observable<T>,
-  //   // request: import('@angular/common/http').Observable<T>,
-  //   success: (result: T) => void,
-  //   fallback: string
-  // ): void {
+ private runAction<T>(
+  action: string,
+  request: Observable<T>,
+  success: (result: T) => void,
+  fallback: string
+): void {
 
     this.error = '';
     this.notice = '';

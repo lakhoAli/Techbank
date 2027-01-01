@@ -44,7 +44,7 @@
 }
 
 .p8-info-hero-copy h1 {
-  font-size: clamp(42px, 5vw, 66px);
+  font-size: clamp(40px, 5vw, 66px);
   line-height: 1.1;
   letter-spacing: -2px;
   color: var(--p8-navy);

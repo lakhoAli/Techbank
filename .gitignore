@@ -1,11 +1,79 @@
+
+# ==========================================
+# TECHBANK GLOBAL - ROOT GITIGNORE
+# ==========================================
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*.iml
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+secrets.json
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.old
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 .venv/
+venv/
+ENV/
+
+# Java
+target/
+build/
+.gradle/
+
+# Angular / Node
 node_modules/
 dist/
 .angular/
-.env
-__pycache__/
-*.pyc
-.pytest_cache/
-*.db
+coverage/
+
+# Local databases
+*.sqlite
 *.sqlite3
-evidence/
+*.db
+
+# Archives and generated files
+*.zip
+*.tar
+*.gz
+.history/
+*.bak*
+inayatalilakho.pdf
+/JobPortalAIAgents/PYTHON_BACKEND_FULL_AUDIT_SOURCE.txt
+/JobPortalAIAgents/PYTHON_MULTITENANT_DEPENDENCIES_SOURCE.txt
+/JobPortalAIAgents/PYTHON_PRIORITY_1_2_3_CURRENT_SOURCE.txt
+/JobPortalAIAgents/jobs_api_routes.txt
+/techbank-angular/frontend_services_full.txt

@@ -16,7 +16,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from app.agents.base import BaseAgent, profile_to_dict
-from app.agents.match_agent import SKILL_CONFIG, SKILL_PATTERNS, contains_any
+from app.ai_matching.agents.match_agent import SKILL_CONFIG, SKILL_PATTERNS, contains_any
 from app.config import Settings
 from app.models import (
     CandidateProfile,
@@ -249,3 +249,4 @@ class ResumeAgent(BaseAgent):
             f"Seeking the {job.title} role at {job.company} to drive architecture, mentoring and "
             "high-performance backend delivery."
         )
+

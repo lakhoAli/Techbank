@@ -1,0 +1,234 @@
+
+<div class="recruiter-shell">
+
+  <!-- Sidebar -->
+  <aside class="side">
+
+    <div class="brand">
+      <span>TechBank</span>
+      <small>Recruitment Portal</small>
+    </div>
+
+    <div class="section-label">WORKSPACE</div>
+
+    <nav>
+      <a routerLink="/recruiter"
+         routerLinkActive="active"
+         [routerLinkActiveOptions]="{ exact: true }">
+        Dashboard
+      </a>
+
+      <a routerLink="/recruiter/candidates"
+         routerLinkActive="active">
+        Candidates
+      </a>
+
+      <a routerLink="/recruiter/clients"
+         routerLinkActive="active">
+        Clients
+      </a>
+
+      <a routerLink="/recruiter/vacancies"
+         routerLinkActive="active">
+        Vacancies
+      </a>
+
+      <a routerLink="/recruiter/pipeline"
+         routerLinkActive="active">
+        Recruitment Pipeline
+      </a>
+
+      <div class="section-label">MANAGEMENT</div>
+
+      <a routerLink="/recruiter/crm">CRM</a>
+      <a routerLink="/recruiter/staffing">Staffing</a>
+      <a routerLink="/recruiter/onboarding">Onboarding</a>
+      <a routerLink="/recruiter/timesheets">Timesheets</a>
+      <a routerLink="/recruiter/billing">Billing</a>
+      <a routerLink="/recruiter/analytics">Analytics</a>
+      <a routerLink="/recruiter/global-staffing">Global Staffing</a>
+      <a routerLink="/recruiter/technical-screening">
+        Technical Screening
+      </a>
+      <a routerLink="/recruiter/english-assessment">
+        English Assessment
+      </a>
+    </nav>
+
+    <button class="signout" type="button" (click)="logout()">
+      Sign out
+    </button>
+
+  </aside>
+
+  <!-- Main content -->
+  <main class="content">
+
+    <header class="heading">
+      <div>
+        <h1>Recruiter Dashboard</h1>
+        <p>Overview of your recruitment activities.</p>
+      </div>
+
+      <button
+        class="refresh"
+        type="button"
+        (click)="loadDashboard()"
+        [disabled]="loading">
+        {{ loading ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </header>
+
+    <!-- Messages -->
+    <div class="notice" *ngIf="successMessage">
+      {{ successMessage }}
+    </div>
+
+    <div class="notice error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <div class="notice" *ngIf="loading">
+      Loading dashboard data...
+    </div>
+
+    <!-- Statistics -->
+    <section class="stats">
+
+      <article class="stat">
+        <span>Total Candidates</span>
+        <h2>{{ data.candidates.length }}</h2>
+      </article>
+
+      <article class="stat">
+        <span>Total Clients</span>
+        <h2>{{ data.clients.length }}</h2>
+      </article>
+
+      <article class="stat">
+        <span>Total Vacancies</span>
+        <h2>{{ data.vacancies.length }}</h2>
+      </article>
+
+      <article class="stat">
+        <span>Pipeline Records</span>
+        <h2>{{ data.pipeline.length }}</h2>
+      </article>
+
+    </section>
+
+    <!-- Dashboard panels -->
+    <section class="grid">
+
+      <!-- Pipeline overview -->
+      <article class="panel">
+
+        <div class="panelhead">
+          <h2>Recruitment Pipeline</h2>
+          <a routerLink="/recruiter/pipeline">View pipeline</a>
+        </div>
+
+        <div class="stage" *ngFor="let stage of stages">
+
+          <div class="stagehead">
+            <span>{{ stage }}</span>
+            <strong>{{ getStageCount(stage) }}</strong>
+          </div>
+
+          <div class="track">
+            <div
+              class="fill"
+              [style.width.%]="getStagePercentage(stage)">
+            </div>
+          </div>
+
+        </div>
+
+        <p class="footnote" *ngIf="data.pipeline.length === 0">
+          No pipeline records are available yet.
+        </p>
+
+      </article>
+
+      <!-- Quick insights -->
+      <article class="panel">
+
+        <div class="panelhead">
+          <h2>Quick Insights</h2>
+        </div>
+
+        <div class="insight">
+          <div>
+            <strong>{{ data.candidates.length }}</strong>
+            <span>Registered candidates</span>
+          </div>
+          <span class="badge">Candidates</span>
+        </div>
+
+        <div class="insight">
+          <div>
+            <strong>{{ data.vacancies.length }}</strong>
+            <span>Available vacancy records</span>
+          </div>
+          <span class="badge">Vacancies</span>
+        </div>
+
+        <div class="insight">
+          <div>
+            <strong>{{ getStageCount('Interview') }}</strong>
+            <span>Candidates in interview stage</span>
+          </div>
+          <span class="badge">Interviews</span>
+        </div>
+
+        <div class="insight">
+          <div>
+            <strong>{{ getStageCount('Hired') }}</strong>
+            <span>Hired candidates</span>
+          </div>
+          <span class="badge">Hired</span>
+        </div>
+
+      </article>
+
+    </section>
+
+    <!-- Recent pipeline activity -->
+    <section class="panel detail">
+
+      <div class="panelhead">
+        <h2>Recent Pipeline Records</h2>
+        <a routerLink="/recruiter/pipeline">View all</a>
+      </div>
+
+      <div *ngIf="data.pipeline.length === 0" class="footnote">
+        No pipeline activity is available.
+      </div>
+
+      <div class="insight" *ngFor="let item of recentPipeline">
+
+        <div>
+          <strong>
+            {{ item.candidate_name || item.name || 'Candidate' }}
+          </strong>
+
+          <span>
+            {{ item.vacancy_title || item.title || 'No vacancy specified' }}
+          </span>
+        </div>
+
+        <span class="badge">
+          {{ item.stage || item.status || 'Pending' }}
+        </span>
+
+      </div>
+
+    </section>
+
+    <footer class="footnote">
+      TechBank Global Recruitment Management
+    </footer>
+
+  </main>
+
+</div>

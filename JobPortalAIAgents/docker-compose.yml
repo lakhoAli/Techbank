@@ -1,19 +1,67 @@
 services:
-  job-portal:
-    build: .
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: tracker
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracker -d tracker"]
+      interval: 5s
+      retries: 12
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+  api:
+    build: ./backend
+    environment: &app_env
+      DATABASE_URL: postgresql+psycopg://tracker:${POSTGRES_PASSWORD}@db:5432/tracker
+      OIDC_ISSUER: ${OIDC_ISSUER:?Set OIDC_ISSUER}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-global-job-tracker}
+      OIDC_JWKS_URL: ${OIDC_JWKS_URL:?Set OIDC_JWKS_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
+      SCHEDULER_ENABLED: "false"
+      REDIS_URL: redis://redis:6379/0
+      HIMALAYAS_API_KEY: ${HIMALAYAS_API_KEY:-}
+      GREENHOUSE_BOARD_TOKENS: ${GREENHOUSE_BOARD_TOKENS:-}
+      LEVER_SITE_TOKENS: ${LEVER_SITE_TOKENS:-}
+      LEVER_EU: ${LEVER_EU:-false}
+      ALLOW_REMOTIVE: ${ALLOW_REMOTIVE:-false}
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
+      USAJOBS_API_KEY: ${USAJOBS_API_KEY:-}
+      USAJOBS_USER_AGENT: ${USAJOBS_USER_AGENT:-}
+      REED_API_KEY: ${REED_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
+  scheduler:
+    build: ./backend
     environment:
-      - HOST=0.0.0.0
-    env_file:
-      - .env
-    volumes:
-      # Persist tracker DB, audit log and uploaded resumes.
-      - portal-data:/app/data
-      # Mount your resume so the built-in profile can parse it.
-      # Remove this line if you do not keep the resume next to the compose file.
-      - ./inayatalilakho.pdf:/app/inayatalilakho.pdf:ro
-    restart: unless-stopped
-
+      <<: *app_env
+      SCHEDULER_ENABLED: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python","-m","app.worker"]
+  celery:
+    build: ./backend
+    environment:
+      <<: *app_env
+      SCHEDULER_ENABLED: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: ["celery","-A","app.tasks:celery_app","worker","--loglevel=info","--concurrency=2"]
 volumes:
-  portal-data:
+  pgdata:
+  redisdata:

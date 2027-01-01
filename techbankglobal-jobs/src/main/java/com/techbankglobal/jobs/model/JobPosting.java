@@ -1,0 +1,30 @@
+package com.techbankglobal.jobs.model;
+import jakarta.persistence.*;import java.util.UUID;import java.time.LocalDateTime;import java.math.BigDecimal;
+@Entity @Table(name="job_postings") public class JobPosting {
+@Id @GeneratedValue(strategy=GenerationType.UUID) public UUID id;
+@Column(name="source_id") public UUID sourceId;
+@Column(name="external_job_id") public String externalJobId;
+@Column(nullable=false,length=64) public String fingerprint;
+@Column(name="job_title",nullable=false) public String jobTitle;
+@Column(name="company_name") public String companyName;
+@Column(name="job_description",columnDefinition="text") public String jobDescription;
+@Column(name="job_category") public String jobCategory;
+@Column(name="employment_type") public String employmentType;
+@Column(name="experience_level") public String experienceLevel;
+public String location;
+@Column(name="is_remote") public boolean remote;
+@Column(name="salary_min") public BigDecimal salaryMin;
+@Column(name="salary_max") public BigDecimal salaryMax;
+@Column(name="required_skills") public String requiredSkills;
+@Column(name="application_url",nullable=false) public String applicationUrl;
+@Column(name="source_url") public String sourceUrl;
+@Column(name="published_at") public LocalDateTime publishedAt;
+@Column(name="expires_at") public LocalDateTime expiresAt;
+public String status="PENDING";
+@Column(name="approved_by") public String approvedBy;
+@Column(name="approved_at") public LocalDateTime approvedAt;
+@Column(name="rejection_reason") public String rejectionReason;
+@Version public long version;
+@Column(name="created_at",insertable=false,updatable=false) public LocalDateTime createdAt;
+@Column(name="updated_at",insertable=false) public LocalDateTime updatedAt;
+}

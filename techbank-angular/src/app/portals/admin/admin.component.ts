@@ -1,4 +1,3 @@
-
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -6,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 
-import { User } from '../../core/auth.service';
+import { AuthService, User } from '../../core/auth.service';
 
 type StaffRole = 'recruiter' | 'admin';
 type StaffStatus = 'Active' | 'Pending' | 'Disabled';
@@ -15,174 +14,12 @@ type StaffStatus = 'Active' | 'Pending' | 'Disabled';
   selector: 'app-admin',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
-  template: `
-    <section class="portal">
-
-      <header class="admin-header">
-        <div>
-          <a routerLink="/recruiter">← Dashboard</a>
-          <h1>Staff Administration</h1>
-          <p>Manage staff accounts, permissions and account status.</p>
-        </div>
-
-        <button type="button" (click)="load()" [disabled]="loading">
-          {{ loading ? 'Refreshing...' : 'Refresh Users' }}
-        </button>
-      </header>
-
-      <div *ngIf="error" class="alert error" role="alert">
-        {{ error }}
-      </div>
-
-      <div *ngIf="notice" class="alert success" role="status">
-        {{ notice }}
-      </div>
-
-      <!-- Create staff account -->
-      <form class="admin-form" (ngSubmit)="create()">
-        <h2>Create Staff Account</h2>
-
-        <div class="form-grid">
-
-          <label>
-            Full name
-            <input
-              name="name"
-              [(ngModel)]="form.name"
-              placeholder="Enter full name"
-              maxlength="120"
-              autocomplete="name"
-              required
-            >
-          </label>
-
-          <label>
-            Email address
-            <input
-              name="email"
-              type="email"
-              [(ngModel)]="form.email"
-              placeholder="name@example.com"
-              maxlength="254"
-              autocomplete="email"
-              required
-            >
-          </label>
-
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              [(ngModel)]="form.password"
-              placeholder="Minimum 12 characters"
-              minlength="12"
-              autocomplete="new-password"
-              required
-            >
-          </label>
-
-          <label>
-            Role
-            <select name="role" [(ngModel)]="form.role">
-              <option value="recruiter">Recruiter</option>
-              <option value="admin">Admin</option>
-            </select>
-          </label>
-
-        </div>
-
-        <p class="muted">
-          Create accounts only for authorized staff members.
-        </p>
-
-        <button
-          type="submit"
-          class="primary"
-          [disabled]="creating || !isCreateFormValid"
-        >
-          {{ creating ? 'Creating account...' : 'Create Staff Account' }}
-        </button>
-      </form>
-
-      <!-- Staff list -->
-      <section class="users-section">
-
-        <div class="section-heading">
-          <div>
-            <h2>Staff Accounts</h2>
-            <p>{{ users.length }} accounts loaded</p>
-          </div>
-        </div>
-
-        <div *ngIf="loading && users.length === 0" class="empty-state">
-          Loading staff accounts...
-        </div>
-
-        <div *ngIf="!loading && users.length === 0" class="empty-state">
-          No staff accounts found.
-        </div>
-
-        <article
-          class="user-card"
-          *ngFor="let u of users; trackBy: trackUser"
-        >
-
-          <div class="user-info">
-            <strong>{{ u.name }}</strong>
-            <p>{{ u.email }}</p>
-
-            <div class="user-meta">
-              <span class="role">{{ u.role }}</span>
-
-              <span
-                class="status"
-                [ngClass]="statusClass(u.status)"
-              >
-                {{ u.status }}
-              </span>
-            </div>
-          </div>
-
-          <div class="user-actions">
-
-            <button
-              type="button"
-              (click)="setStatus(u, 'Active')"
-              [disabled]="isUpdating(u) || u.status === 'Active'"
-            >
-              Approve
-            </button>
-
-            <button
-              type="button"
-              (click)="setStatus(u, 'Pending')"
-              [disabled]="isUpdating(u) || u.status === 'Pending'"
-            >
-              Pending
-            </button>
-
-            <button
-              type="button"
-              class="danger"
-              (click)="setStatus(u, 'Disabled')"
-              [disabled]="isUpdating(u) || u.status === 'Disabled'"
-            >
-              {{ isUpdating(u) ? 'Updating...' : 'Disable' }}
-            </button>
-
-          </div>
-
-        </article>
-
-      </section>
-
-    </section>
-  `
+  templateUrl: './admin.component.html',
+  styleUrls: ['./admin.component.css']
 })
 export class AdminComponent implements OnInit {
-
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
 
   users: User[] = [];
 
@@ -191,8 +28,10 @@ export class AdminComponent implements OnInit {
 
   loading = false;
   creating = false;
-
   updatingUserId: string | number | null = null;
+
+  // The create-account screen is opened separately from the directory.
+  showCreateForm = false;
 
   form: {
     name: string;
@@ -219,6 +58,18 @@ export class AdminComponent implements OnInit {
     );
   }
 
+  get staffUsers(): User[] {
+    return this.users.filter(user =>
+      user.role === 'admin' || user.role === 'recruiter'
+    );
+  }
+
+  countStatus(status: StaffStatus): number {
+    return this.staffUsers.filter(
+      user => user.status?.toLowerCase() === status.toLowerCase()
+    ).length;
+  }
+
   load(): void {
     if (this.loading) {
       return;
@@ -227,18 +78,30 @@ export class AdminComponent implements OnInit {
     this.loading = true;
     this.error = '';
 
-    this.http.get<User[]>('/api/admin/users')
-      .pipe(
-        finalize(() => this.loading = false)
-      )
+    this.http.get<{ users: User[] }>('/api/admin/users')
+      .pipe(finalize(() => this.loading = false))
       .subscribe({
-        next: users => {
-          this.users = Array.isArray(users) ? users : [];
+        next: response => {
+          this.users = Array.isArray(response?.users)
+            ? response.users
+            : [];
         },
         error: err => {
           this.handleError(err, 'Could not load staff accounts.');
         }
       });
+  }
+
+  openCreateForm(): void {
+    this.error = '';
+    this.notice = '';
+    this.showCreateForm = true;
+  }
+
+  closeCreateForm(): void {
+    this.showCreateForm = false;
+    this.error = '';
+    this.resetForm();
   }
 
   create(): void {
@@ -258,12 +121,11 @@ export class AdminComponent implements OnInit {
     };
 
     this.http.post('/api/admin/users', payload)
-      .pipe(
-        finalize(() => this.creating = false)
-      )
+      .pipe(finalize(() => this.creating = false))
       .subscribe({
         next: () => {
           this.resetForm();
+          this.showCreateForm = false;
           this.notice = 'Staff account created successfully.';
           this.load();
         },
@@ -276,7 +138,8 @@ export class AdminComponent implements OnInit {
   setStatus(user: User, status: StaffStatus): void {
     if (
       this.updatingUserId !== null ||
-      user.status === status
+      user.status === status ||
+      (user.role === 'admin' && status === 'Disabled')
     ) {
       return;
     }
@@ -296,9 +159,7 @@ export class AdminComponent implements OnInit {
       `/api/admin/users/${encodeURIComponent(String(user.id))}`,
       { status }
     )
-      .pipe(
-        finalize(() => this.updatingUserId = null)
-      )
+      .pipe(finalize(() => this.updatingUserId = null))
       .subscribe({
         next: () => {
           this.notice = `${user.name}'s account status updated to ${status}.`;
@@ -314,17 +175,24 @@ export class AdminComponent implements OnInit {
     return this.updatingUserId === user.id;
   }
 
+  initials(name: string): string {
+    return (name || 'U')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map(part => part.charAt(0))
+      .join('')
+      .toUpperCase();
+  }
+
   statusClass(status: string): string {
     switch (status?.toLowerCase()) {
       case 'active':
         return 'active';
-
       case 'pending':
         return 'pending';
-
       case 'disabled':
         return 'disabled';
-
       default:
         return 'unknown';
     }
@@ -332,6 +200,11 @@ export class AdminComponent implements OnInit {
 
   trackUser(index: number, user: User): string | number {
     return user.id;
+  }
+
+  logout(): void {
+    this.auth.logout();
+    window.location.href = '/login';
   }
 
   private resetForm(): void {

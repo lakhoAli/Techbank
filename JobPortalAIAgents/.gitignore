@@ -1,15 +1,69 @@
-# Secrets - never commit
-.env
 
-# Local data (tracker DB, audit log)
-data/
+# ==========================================
+# PYTHON FASTAPI - GITIGNORE
+# ==========================================
 
-# Python
-__pycache__/
-*.pyc
-.venv/
+# Virtual environments
 venv/
+.venv/
+ENV/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Type checking / linting
+.mypy_cache/
+.ruff_cache/
+.pyre/
+
+# Logs
+*.log
+logs/
+audit.log
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+secret.key
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases - preserve existing SQLite data locally
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+*.db-journal
+
+# Uploaded/private documents
+inayatalilakho.pdf
+uploads/
+private_uploads/
+
+# Build and distribution
+build/
+dist/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+*.swp
 
 # OS
-Thumbs.db
 .DS_Store
+Thumbs.db

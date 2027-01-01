@@ -358,3 +358,163 @@ Other current limitations:
 
 **TechBank Global PRIVATE LIMITED**  
 *Smarter Recruitment. Better Careers.*
+# Global Job Tracker v2: PostgreSQL backend
+
+FastAPI, SQLAlchemy 2, PostgreSQL 16, Alembic, JWT/OIDC, APScheduler and eight job API adapters.
+
+## Setup
+
+1. Copy `.env.example` to `.env` and replace **all** placeholders. Set an actual OIDC issuer, API audience, HTTPS JWKS URL and a strong database password. Keycloak, Microsoft Entra ID or another standards-compliant OIDC provider can issue access tokens. Configure the issuer to put `job-tracker-admin` in `roles` or `jobs:admin` in `scope` for administrators. Candidate identity is bound to the validated JWT `sub`, not a user-supplied email header.
+2. Run `docker compose up -d --build db`.
+3. Run `docker compose run --rm api alembic upgrade head`.
+4. Run `docker compose run --rm api python -m app.seed`.
+5. Run `docker compose up -d api scheduler`.
+6. Browse `http://localhost:8000/docs` and supply an OAuth2 access token as `Authorization: Bearer <token>` when calling protected endpoints. Swagger does not implement an interactive OAuth authorization flow; obtain a token from your configured IdP.
+
+The API runs without an IdP for public reads, but protected endpoints return HTTP 401 until OIDC is configured.
+
+## API
+
+- `GET /health`
+- `GET /api/jobs` and `GET /api/jobs/search`: filters and pagination
+- `GET /api/jobs/{uuid}`
+- `POST /api/jobs`, `PATCH /api/jobs/{uuid}`, `PATCH /api/jobs/{uuid}/close`, `DELETE /api/jobs/{uuid}`: admin JWT
+- `GET /api/sources`, `POST /api/sources`, `PATCH /api/sources/{uuid}`
+- `GET /api/locations/countries`, `POST /api/locations/countries`, `GET /api/locations`, `POST /api/locations`
+- `POST /api/applications`, `GET /api/applications`, `GET/PATCH/DELETE /api/applications/{uuid}`: JWT owner
+- `GET /api/export/jobs`: authenticated CSV export (up to 10,000 rows)
+- `POST /api/ingestion/run?source_code=ARBEITNOW`: admin JWT
+- `GET /api/search-links/linkedin`: link generation, no scraping
+
+## Adapters
+
+Configured adapters: RemoteOK, Arbeitnow, Jobicy, Remotive (permission-gated), Adzuna, Jooble, USAJOBS and Reed. Set provider credentials through environment variables. Only RemoteOK, Arbeitnow and Jobicy are enabled by default. Adapter payloads are normalized conservatively, with unknown country left NULL. No automated scraping of LinkedIn, Bayt, GulfTalent or EURES.
+
+Provider APIs may change, restrict aggregation or require licensing. Verify each provider's current API documentation and redistribution terms before enabling. Live API connectivity is not part of automated tests.
+
+## Scheduler
+
+The dedicated `scheduler` container starts APScheduler at a 360-minute interval by default. PostgreSQL advisory lock `741025` prevents overlapping scheduled ingestion across instances. Do not enable scheduler in the API containers; the worker is the single scheduler process. The job is not durable across downtime, and there is no catch-up queue.
+
+## Tests
+
+```bash
+cd backend
+pip install -r requirements.txt
+PYTHONPATH=. pytest -q
+```
+
+SQLite is used only by unit/API tests. PostgreSQL migration and integration testing requires a running PostgreSQL instance.
+
+## Production considerations
+
+- Terminate HTTPS at an ingress/reverse proxy, restrict CORS, use a managed PostgreSQL service and rotate secrets.
+- Configure OIDC issuer, audience, asymmetric JWT verification and RBAC. Token revocation, IdP-specific role mapping and tenant boundaries require additional deployment-specific work.
+- Restrict ingestion triggers to administrators; set API quotas and provider permissions.
+- Add provider-specific contract tests, PostgreSQL integration tests, migration rollback testing, monitoring and audit logging before production rollout.
+- The initial Alembic migration creates the declared metadata. Future schema changes require explicit revision scripts.
+
+## v3: Expanded source registry
+
+The platform catalog now includes **31 platforms**: 12 API/RSS/ATS integrations (the previous 8 plus Himalayas, We Work Remotely, Greenhouse and Lever), 18 search-link integrations, and one manual source. All are represented by `GET /api/platforms` and seeded into the source table. The catalog endpoint is public; search links use `GET /api/platforms/{code}/search-link?keyword=Java&location=Pakistan`.
+
+Run `docker compose run --rm api python -m app.seed` after upgrading to add the new sources (no database schema change required). Existing source enabled flags are preserved. Run ingestion with an administrator token using `POST /api/ingestion/run?source_code=HIMALAYAS`, `WEWORKREMOTELY`, `GREENHOUSE`, or `LEVER`. For ATS providers, configure explicit employer board tokens before enabling their sources in the database. Set `GREENHOUSE_BOARD_TOKENS` and `LEVER_SITE_TOKENS` to comma-separated public board identifiers; the code does not discover or scrape company sites. Set `LEVER_EU=true` for EU Lever boards. Only enable a source when provider terms permit your use.
+
+**Modes:** API and RSS sources fetch structured listings; ATS sources fetch published jobs for explicitly configured employer boards; SEARCH_LINK sources return portal navigation links only and do **not** extract listings. The app intentionally does not scrape LinkedIn, Indeed, Glassdoor, Bayt, GulfTalent, NaukriGulf, Dice, Wellfound, Working Nomads, Remote.co, Rozee.pk, Mustakbil, BrightSpyre, EURES, StepStone, XING, Job Bank Canada or SEEK. No claims of a public API for these sites are made.
+
+Himalayas API use requires attribution and must preserve original application links. We Work Remotely's RSS feed requires attribution. For ATS data, confirm the relevant employer and platform redistribution policies. Job country remains NULL if not verified.
+
+### Sample requests
+
+```http
+GET /api/platforms
+GET /api/platforms/NAUKRIGULF/search-link?keyword=Senior%20Java%20Developer&location=Dubai
+POST /api/ingestion/run?source_code=HIMALAYAS&keyword=Java
+Authorization: Bearer <admin-access-token>
+```
+
+### Verification limitations
+
+Automated tests cover source registration, URL generation and normalization. Real provider API calls, Postgres deployment and identity-provider integration must be tested in your environment. No platform credentials are bundled.
+
+# v4: Phase 1 + Phase 2 implementation
+
+## Phase 1: Reliability
+
+- Celery/Redis workers for source ingestion; APScheduler enqueues tasks rather than fetching directly.
+- Transient network failures and HTTP 408/429/5xx trigger bounded Celery retries with exponential backoff. Permanent provider/configuration failures do not retry.
+- PostgreSQL/SQLAlchemy ingestion history (`ingestion_runs`), per-job savepoints, source+external-ID upserts and failure counters.
+- JWT/OIDC validation, admin authorization and per-user application ownership are retained from v3.
+- Alembic `0002` migration adds reliability and search fields. The migration was tested on SQLite, including upgrading an existing v3 schema; PostgreSQL migration and rollback require separate verification.
+
+## Phase 2: Search, duplicate grouping and expiration
+
+- Advanced search parameters: `skills` (comma-separated), `experience_level`, `min_experience_years`, `max_experience_years`, `min_salary`, `max_salary`, `salary_currency`, `job_type`, `visa_sponsorship`, `posted_after`, `exclude_duplicates`, plus existing filters.
+- Conservative SHA-256 fingerprint of normalized title + company + country; cross-source exact matches are **linked** through `duplicate_of_id`, not deleted or merged. No fuzzy similarity scoring or canonical URL analysis yet.
+- Ingested jobs record `last_seen_at`; a daily Celery task expires records not seen for `JOB_STALE_DAYS` (default 30). Manually created jobs without a `last_seen_at` are excluded. This is a staleness policy, not verified closure.
+- `GET /api/ingestion/history` (admin) provides execution history.
+- `POST /api/ingestion/run?source_code=HIMALAYAS` (admin) returns a queued Celery task ID, **not** synchronous ingestion results.
+- `POST /api/jobs/expire-stale` (admin) queues an expiration run.
+
+## Upgrade and start
+
+Back up PostgreSQL before applying schema migrations. Copy `.env.example` to `.env` and configure OIDC and secrets. Existing v3 databases should run the new migration before starting v4 services.
+
+```bash
+docker compose up -d --build db redis
+docker compose run --rm api alembic upgrade head
+docker compose run --rm api python -m app.seed
+docker compose up -d --build api celery scheduler
+```
+
+Example search:
+
+```http
+GET /api/jobs/search?keyword=Java&country_code=AE&experience_level=SENIOR&min_experience_years=8&visa_sponsorship=true&exclude_duplicates=true&page=1&page_size=20
+```
+
+**Limitations before production:** Celery retries and idempotent upserts are a foundation, not a complete exactly-once pipeline. Configure a durable dead-letter/error review workflow, source-specific rate limits, metrics and alerts, job closure verification, and concurrency tests. Do not run multiple independent schedulers without leader election. Verify real OIDC role mapping and PostgreSQL migration/rollback against your deployment. API provider agreements still apply.
+# Global Job Tracker backend
+
+Runnable FastAPI + SQLite implementation of the supplied Global Job Tracker specification. This is a simplified operational baseline, **not** a complete reproduction of the supplied PostgreSQL/SQLAlchemy/Alembic architecture.
+
+## Quick start
+
+```bash
+cp .env.example .env
+# Edit .env and set a strong ADMIN_API_KEY
+docker compose up --build
+```
+Open http://localhost:8000/docs . Database is created and country/source reference data seeded on startup.
+
+Without Docker:
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+export ADMIN_API_KEY=dev-only-change-me
+uvicorn app.main:app --reload
+pytest -q
+```
+
+## Features
+- Jobs CRUD, keyword/country/source/remote/salary filtering and pagination
+- Source and location management, candidate application tracking, CSV export
+- Explicit on-demand ingestion from Arbeitnow and RemoteOK; LinkedIn search links
+- Country `ZZ` means unknown and must not be interpreted as a verified location
+- `/docs` OpenAPI UI and basic API test
+
+## Example
+```bash
+curl -X POST http://localhost:8000/api/jobs -H 'X-Admin-Key: dev-only-change-me' -H 'Content-Type: application/json' -d '{"title":"Senior Java Developer","company_name":"Example","external_id":"java-1","job_url":"https://example.com/job/1","country_code":"PK"}'
+curl 'http://localhost:8000/api/jobs/search?keyword=Java&country_code=PK'
+curl -X POST 'http://localhost:8000/api/ingestion/run?source_code=ARBEITNOW' -H 'X-Admin-Key: dev-only-change-me'
+```
+
+## Important limitations
+- Candidate email header is **not authentication**. Do not expose application endpoints to untrusted users without real JWT/OIDC authentication and authorization.
+- Admin key is suitable only for local/internal proof-of-concept usage. Use HTTPS and identity-based access in production.
+- External feed availability, usage permissions and live ingestion are not guaranteed. Remotive redistribution is intentionally not enabled.
+- SQLite is used for local simplicity. PostgreSQL, Alembic migrations, resilient background scheduling, multi-worker ingestion locks, full adapter coverage and frontend are not included.
+- No live network ingestion was executed during packaging.

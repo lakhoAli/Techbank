@@ -1,75 +1,229 @@
-"""Application configuration.
 
-Values are read from environment variables (optionally via a `.env` file in
-the project root). The application is fully functional without any API keys -
-all agents fall back to deterministic heuristic mode.
+"""
+Central application configuration.
+
+Values are loaded from environment variables and optionally
+from a .env file in the project root.
+
+The application supports:
+- LLM and AI agents
+- Job-board integrations
+- SQLite and PostgreSQL database configuration
+- Authentication and OIDC
+- Redis and Celery
+- Scheduled ingestion and saved-search refresh
+- Email and Telegram alerts
 """
 
 from __future__ import annotations
 
 import os
+from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()
+
+# ---------------------------------------------------------
+# Environment and application paths
+# ---------------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / ".env")
+
 STATIC_DIR = BASE_DIR / "static"
 DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(exist_ok=True)
 
-DB_PATH = DATA_DIR / "tracker.db"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+# Existing SQLite database path.
+DB_PATH = Path(
+    os.getenv(
+        "DATABASE_PATH",
+        str(DATA_DIR / "tracker.db"),
+    )
+)
+
 RESUME_PDF_PATH = BASE_DIR / "inayatalilakho.pdf"
 
 
-class Settings:
-    """Central settings for the Job Portal AI Agents application."""
+# ---------------------------------------------------------
+# Application settings
+# ---------------------------------------------------------
+
+class Settings(BaseSettings):
+    """Central settings for the Job Portal application."""
+
+    model_config = SettingsConfigDict(
+        env_file=BASE_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # -----------------------------------------------------
+    # Application
+    # -----------------------------------------------------
 
     APP_NAME: str = "Job Portal AI Agents"
     APP_VERSION: str = "1.0.0"
 
-    # --- LLM (any OpenAI-compatible endpoint). Empty key => heuristic mode. ---
-    LLM_API_KEY: str = os.getenv("LLM_API_KEY", os.getenv("OPENAI_API_KEY", ""))
-    LLM_BASE_URL: str = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
-    LLM_MODEL: str = os.getenv("LLM_MODEL", "gpt-4o-mini")
-    # Optional fallback model used when the primary model fails.
-    LLM_FALLBACK_MODEL: str = os.getenv("LLM_FALLBACK_MODEL", "")
-    # Embedding model for semantic matching (used only in LLM mode).
-    LLM_EMBEDDING_MODEL: str = os.getenv("LLM_EMBEDDING_MODEL", "text-embedding-3-small")
+    # -----------------------------------------------------
+    # Database
+    # -----------------------------------------------------
 
-    # --- Adzuna job board (optional, free keys: https://developer.adzuna.com). ---
-    ADZUNA_APP_ID: str = os.getenv("ADZUNA_APP_ID", "")
-    ADZUNA_APP_KEY: str = os.getenv("ADZUNA_APP_KEY", "")
-    ADZUNA_COUNTRY: str = os.getenv("ADZUNA_COUNTRY", "us")
+    DATABASE_URL: str = (
+        f"sqlite:///{DB_PATH.as_posix()}"
+    )
 
-    # --- Company career-page boards (comma-separated overrides). ---
-    GREENHOUSE_BOARDS: str = os.getenv("GREENHOUSE_BOARDS", "")
-    LEVER_COMPANIES: str = os.getenv("LEVER_COMPANIES", "")
+    # -----------------------------------------------------
+    # LLM / AI configuration
+    # -----------------------------------------------------
 
-    # --- Networking ---
-    REQUEST_TIMEOUT: float = float(os.getenv("REQUEST_TIMEOUT", "25"))
-    # Set to "false" only on locked-down networks where the corporate proxy
-    # CA cannot be trusted even via the OS certificate store.
-    VERIFY_SSL: str = os.getenv("VERIFY_SSL", "true")
-    USER_AGENT: str = "JobPortalAIAgents/1.0 (personal job-search assistant)"
+    LLM_API_KEY: str = os.getenv(
+        "LLM_API_KEY",
+        os.getenv("OPENAI_API_KEY", ""),
+    )
 
-    # --- Scheduled auto-refresh & alerts (all optional) ---
-    # REFRESH_HOURS=0 disables the background refresh loop.
-    REFRESH_HOURS: float = float(os.getenv("REFRESH_HOURS", "0"))
-    ALERT_SCORE_THRESHOLD: float = float(os.getenv("ALERT_SCORE_THRESHOLD", "8"))
-    ALERT_EMAIL_TO: str = os.getenv("ALERT_EMAIL_TO", "")
-    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
-    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
-    SMTP_USER: str = os.getenv("SMTP_USER", "")
-    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
-    SMTP_FROM: str = os.getenv("SMTP_FROM", "")
-    TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
-    TELEGRAM_CHAT_ID: str = os.getenv("TELEGRAM_CHAT_ID", "")
+    LLM_BASE_URL: str = "https://api.openai.com/v1"
 
-    # --- Content limits ---
+    LLM_MODEL: str = "gpt-4o-mini"
+
+    LLM_FALLBACK_MODEL: str = ""
+
+    LLM_EMBEDDING_MODEL: str = "text-embedding-3-small"
+
+    # -----------------------------------------------------
+    # Job board APIs
+    # -----------------------------------------------------
+
+    ADZUNA_APP_ID: str = ""
+    ADZUNA_APP_KEY: str = ""
+    ADZUNA_COUNTRY: str = "us"
+
+    JOOBLE_API_KEY: str = ""
+
+    USAJOBS_API_KEY: str = ""
+    USAJOBS_USER_AGENT: str = ""
+
+    REED_API_KEY: str = ""
+
+    HIMALAYAS_API_KEY: str = ""
+
+    # -----------------------------------------------------
+    # Company career-page integrations
+    # -----------------------------------------------------
+
+    GREENHOUSE_BOARDS: str = ""
+    GREENHOUSE_BOARD_TOKENS: str = ""
+
+    LEVER_COMPANIES: str = ""
+    LEVER_SITE_TOKENS: str = ""
+    LEVER_EU: bool = False
+
+    ALLOW_REMOTIVE: bool = False
+
+    # -----------------------------------------------------
+    # Networking
+    # -----------------------------------------------------
+
+    REQUEST_TIMEOUT: float = 25.0
+
+    VERIFY_SSL: bool = True
+
+    USER_AGENT: str = (
+        "JobPortalAIAgents/1.0 "
+        "(personal job-search assistant)"
+    )
+
+    # -----------------------------------------------------
+    # Authentication / OIDC
+    # -----------------------------------------------------
+
+    OIDC_ISSUER: str = ""
+
+    OIDC_AUDIENCE: str = "global-job-tracker"
+
+    OIDC_JWKS_URL: str = ""
+
+    OIDC_ALGORITHMS: str = "RS256"
+
+    # -----------------------------------------------------
+    # CORS
+    # -----------------------------------------------------
+
+    CORS_ORIGINS: str = "http://localhost:4200"
+
+    # -----------------------------------------------------
+    # Redis / Celery
+    # -----------------------------------------------------
+
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    INGESTION_RETRY_MAX: int = 3
+
+    # -----------------------------------------------------
+    # External job ingestion
+    # -----------------------------------------------------
+
+    SCHEDULER_ENABLED: bool = False
+
+    INGESTION_INTERVAL_MINUTES: int = 360
+
+    INGESTION_MAX_PAGES: int = 2
+
+    INGESTION_KEYWORD: str = "developer"
+
+    INGESTION_COUNTRY_CODE: str = ""
+
+    INGESTION_MAX_RESULTS: int = 100
+
+    JOB_STALE_DAYS: int = 30
+
+    # -----------------------------------------------------
+    # Saved-search refresh and alerts
+    # -----------------------------------------------------
+
+    REFRESH_HOURS: float = 0.0
+
+    ALERT_SCORE_THRESHOLD: float = 8.0
+
+    ALERT_EMAIL_TO: str = ""
+
+    # -----------------------------------------------------
+    # SMTP email
+    # -----------------------------------------------------
+
+    SMTP_HOST: str = ""
+
+    SMTP_PORT: int = 587
+
+    SMTP_USER: str = ""
+
+    SMTP_PASSWORD: str = ""
+
+    SMTP_FROM: str = ""
+
+    # -----------------------------------------------------
+    # Telegram notifications
+    # -----------------------------------------------------
+
+    TELEGRAM_BOT_TOKEN: str = ""
+
+    TELEGRAM_CHAT_ID: str = ""
+
+    # -----------------------------------------------------
+    # Content limits
+    # -----------------------------------------------------
+
     MAX_DESCRIPTION_CHARS: int = 6000
+
     MAX_RESUME_CHARS: int = 9000
+
+    # -----------------------------------------------------
+    # Computed properties
+    # -----------------------------------------------------
 
     @property
     def llm_enabled(self) -> bool:
@@ -77,4 +231,17 @@ class Settings:
 
     @property
     def adzuna_enabled(self) -> bool:
-        return bool(self.ADZUNA_APP_ID.strip() and self.ADZUNA_APP_KEY.strip())
+        return bool(
+            self.ADZUNA_APP_ID.strip()
+            and self.ADZUNA_APP_KEY.strip()
+        )
+
+
+# ---------------------------------------------------------
+# Cached settings instance
+# ---------------------------------------------------------
+
+@lru_cache(maxsize=1)
+def settings() -> Settings:
+    """Return the cached application settings."""
+    return Settings()

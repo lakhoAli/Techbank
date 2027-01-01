@@ -1,0 +1,6 @@
+package com.techbankglobal.jobs.batch;
+import com.techbankglobal.jobs.collection.GreenhouseCollector;import com.techbankglobal.jobs.model.JobPosting;import com.techbankglobal.jobs.service.JobService;import org.springframework.batch.core.*;import org.springframework.batch.core.job.builder.JobBuilder;import org.springframework.batch.core.step.builder.StepBuilder;import org.springframework.batch.item.*;import org.springframework.context.annotation.*;import org.springframework.batch.core.repository.JobRepository;import org.springframework.transaction.PlatformTransactionManager;import java.util.*;
+@Configuration public class JobBatchConfig {
+@Bean public Job importJobs(JobRepository repo,Step importStep){return new JobBuilder("importJobs",repo).start(importStep).build();}
+@Bean public Step importStep(JobRepository repo,PlatformTransactionManager tx,JobService service,GreenhouseCollector collector){return new StepBuilder("importStep",repo).<JobPosting,JobPosting>chunk(20,tx).reader(new ItemStreamReader<>(){private Iterator<JobPosting> iterator=Collections.emptyIterator();public void open(org.springframework.batch.item.ExecutionContext ctx){iterator=collector.collect().iterator();}public JobPosting read(){return iterator.hasNext()?iterator.next():null;}}).writer(items->{for(JobPosting j:items)service.ingest(j);}).build();}
+}

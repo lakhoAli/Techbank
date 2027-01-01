@@ -106,18 +106,9 @@ export class StaffingComponent implements OnInit {
     this.refresh();
   }
 
-  // get isBusy(): boolean {
-  //   return this.busyAction !== '';
-  // }
-    get isBusy(): boolean {
+  get isBusy(): boolean {
     return this.busyAction !== '';
   }
-
-  objectKeys(value: unknown): string[] {
-    return value && typeof value === 'object' ? Object.keys(value) : [];
-  }
-
-  // refresh(): void {
 
   refresh(): void {
     this.error = '';
